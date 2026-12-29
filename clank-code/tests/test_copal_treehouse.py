@@ -4,11 +4,9 @@ import pytest
 
 from src.openclank.copal_treehouse import (
     TreeHouseError,
-    apply_legacy_migration,
     apply_treehouse_command,
     compute_treehouse_projections,
     new_treehouse_state,
-    plan_legacy_migration,
     public_treehouse_snapshot,
 )
 
@@ -59,7 +57,7 @@ def test_complete_author_learner_grade_and_gamification_workflow_is_event_derive
     assert duplicate["alreadyComplete"] is True
     assert len(state["events"]) == before_duplicate
 
-    state, submitted, _ = run(state, "submission.submit", {"assignmentId": "assignment:one", "answer": {"text": "because"}}, actor="learner", now=day + timedelta(days=2))
+    state, submitted, _ = run(state, "submission.submit", {"assignmentId": "assignment:one", "answer": "because"}, actor="learner", now=day + timedelta(days=2))
     state, graded, _ = run(state, "submission.grade", {"submissionId": submitted["submissionId"], "score": 80, "feedback": "Good"}, now=day + timedelta(days=2))
     projection = compute_treehouse_projections(state)["learners"]["learner"]
 
@@ -119,7 +117,11 @@ def test_publish_gates_submission_ownership_and_regrade_supersedes_points():
     with pytest.raises(TreeHouseError):
         run(state, "submission.grade", {"submissionId": submitted["submissionId"], "score": 10}, actor="learner")
     state, _, _ = run(state, "submission.grade", {"submissionId": submitted["submissionId"], "score": 90})
-    state, _, _ = run(state, "submission.grade", {"submissionId": submitted["submissionId"], "score": 30})
+    correction = {"submissionId": submitted["submissionId"], "score": 30,
+                  "attemptId": state["submissions"][submitted["submissionId"]]["attemptId"]}
+    with pytest.raises(TreeHouseError, match="correction requires a reason"):
+        run(state, "submission.grade", correction)
+    state, _, _ = run(state, "submission.grade", {**correction, "correctionReason": "Corrected rubric total"})
     projection = compute_treehouse_projections(state)["learners"]["learner"]
     assert projection["points"] == 60 + 20 + 30
 
@@ -262,7 +264,7 @@ def test_course_grants_use_one_access_predicate_and_owner_revoke():
     assert revoked_enroll.value.code == "course_forbidden"
 
 
-def test_legacy_migration_is_dry_run_idempotent_and_preserves_sources():
+def test_legacy_migration_cannot_mutate_a_live_catalogue():
     state = new_treehouse_state("owner")
     docs = [{
         "id": "DOC", "head": "head-1", "kind": "lesson", "name": "Lesson.md", "text": "# Lesson\n- [ ] Prove it",
@@ -270,12 +272,8 @@ def test_legacy_migration_is_dry_run_idempotent_and_preserves_sources():
         "treehouse": {"course": "Course", "skill": "Skill", "prerequisite": None},
         "tasks": [{"id": "DOC:2", "text": "Prove it", "done": False}],
     }]
-    plan = plan_legacy_migration(docs, state)
-    assert plan["counts"] == {"documents": 1, "courses": 1, "skills": 1, "tasks": 1}
-    migrated, result, changed = apply_legacy_migration(state, plan, actor_id="owner", command_id="migration", expected_revision=0)
-    assert changed is True
-    assert result["imported"]["activities"] == 1
-    assert next(iter(migrated["activities"].values()))["sourceDocumentId"] == "DOC"
-    assert plan_legacy_migration(docs, migrated)["candidates"] == []
-    replayed, replay_result, replay_changed = apply_legacy_migration(migrated, plan, actor_id="owner", command_id="migration", expected_revision=0)
-    assert replayed is migrated and replay_changed is False and replay_result["replayed"] is True
+    with pytest.raises(TreeHouseError, match="Unsupported TreeHouse command"):
+        run(state, "legacy.migrate", {"documents": docs})
+    assert state["revision"] == 0
+    assert not state["courses"] and not state["activities"]
+    assert state["migrations"]["legacyFrontmatter"]["sources"] == {}

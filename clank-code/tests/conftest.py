@@ -5,6 +5,8 @@ import types
 import importlib.util
 from unittest.mock import MagicMock
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Importing core.database below runs init_db() at import time, and its default
@@ -102,10 +104,19 @@ def pytest_collection_modifyitems(config, items):
     reorder, or deselect tests, mutate fixtures or the environment, or import any
     production module. See ``tests/_taxonomy.py`` for the classification rules.
     """
-    import pytest
     from tests._taxonomy import markers_for_path
 
     for item in items:
         path = getattr(item, "path", None) or item.fspath
         for marker_name in markers_for_path(path):
             item.add_marker(getattr(pytest.mark, marker_name))
+
+
+@pytest.fixture
+def runtime_worker(tmp_path, monkeypatch):
+    """Runtime discovery checks the path and execute bit without launching the worker."""
+    worker = tmp_path / ("memery-worker.exe" if os.name == "nt" else "memery-worker")
+    worker.touch(mode=0o755)
+    monkeypatch.setenv("OPEN_CLANK_MEMERY_WORKER", str(worker))
+    monkeypatch.setenv("OPEN_CLANK_RUNTIME_PYTHON", sys.executable)
+    return worker.resolve()

@@ -1,28 +1,28 @@
 """Bounded S09 persisted-producer/DTO fixtures, no live app or model."""
 import asyncio
 import json
-import os
-from pathlib import Path
 import sqlite3
 from types import SimpleNamespace
 
 import pytest
 
-assert os.environ["PYTHONDONTWRITEBYTECODE"] == "1"
-assert Path(os.environ["OPEN_CLANK_DATA_DIR"]).is_relative_to(Path("/tmp"))
 from src.openclank import code_resource_bridge as bridge
 
 
 @pytest.fixture
 def fixture(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPEN_CLANK_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("PYTHONDONTWRITEBYTECODE", "1")
     path = tmp_path / "producer.db"
     with sqlite3.connect(path) as c:
         c.executescript("""
-        CREATE TABLE fm_v2_sources(owner_id,source_id,source_revision,workspace_key,project_key,content_hash,source_type,forget_state);
+        CREATE TABLE fm_v2_sources(owner_id,source_id,source_revision,workspace_key,project_key,content_hash,source_type,forget_state,source_uri);
+        CREATE TABLE fm_v2_revision_evidence(owner_id,evidence_id,block_id,revision);
+        CREATE TABLE fm_v2_knowledge_revisions(owner_id,block_id,revision,evidence_json);
         CREATE TABLE fm_v2_evidence(owner_id,evidence_id,source_id,source_revision,locator_type,locator_json,quote,extraction_contract,parser_version);
         CREATE TABLE fm_v2_documents(owner_id,document_id,source_id,source_revision,parser_version);
         CREATE TABLE fm_v2_chunks(owner_id,chunk_id,document_id,locator_json,text,content_hash);
-        INSERT INTO fm_v2_sources VALUES('alice','source',1,'workspace','','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','provider_record','active');
+        INSERT INTO fm_v2_sources VALUES('alice','source',1,'workspace','','aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa','provider_record','active','fixture://local');
         INSERT INTO fm_v2_evidence VALUES('alice','evidence','source',1,'memory_record','{"record_id":"record","source_revision":1}','original quote','provider-record-v1','open-clank');
         INSERT INTO fm_v2_documents VALUES('alice','document','source',1,'test');
         INSERT INTO fm_v2_chunks VALUES('alice','chunk','document','{"type":"text","start":0,"end":5,"line_start":1,"line_end":1,"headings":[],"block_type":"paragraph"}','hello','bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb');
@@ -58,10 +58,12 @@ async def test_persisted_provenance_is_scoped_not_disk_or_code_association(fixtu
     assert "/private" not in json.dumps(result)
 
 
-@pytest.mark.parametrize("change,state", [("UPDATE fm_v2_sources SET forget_state='forgotten'", "erased"),
-    ("UPDATE fm_v2_sources SET forget_state='forget_requested'", "erased"),
+# The producer hides non-active and reserved sources before returning any metadata.
+@pytest.mark.parametrize("change,state", [("UPDATE fm_v2_sources SET source_uri='provider-dossier://private'", "missing"),
+    ("UPDATE fm_v2_sources SET forget_state='forgotten'", "missing"),
+    ("UPDATE fm_v2_sources SET forget_state='forget_requested'", "missing"),
     ("DELETE FROM fm_v2_evidence", "missing"),
-    ("INSERT INTO fm_v2_sources SELECT owner_id,source_id,2,workspace_key,project_key,content_hash,source_type,forget_state FROM fm_v2_sources", "stale")])
+    ("INSERT INTO fm_v2_sources SELECT owner_id,source_id,2,workspace_key,project_key,content_hash,source_type,forget_state,source_uri FROM fm_v2_sources", "stale")])
 async def test_persisted_lifecycle_no_cache(fixture, change, state):
     args, path, _ = fixture
     assert (await bridge.resolve_resource(**args, body=body()))["state"] == "current"
@@ -125,7 +127,9 @@ async def test_capability_receipt_names_unavailable_owners(fixture):
     args, _, _ = fixture
     result = await bridge.resolve_resource(**args, body=dict(workspace_id="workspace", operation="capabilities"))
     assert result["error"] is None
-    for kind in ("review", "trace", "skills", "ontology", "code_association"):
+    association = next(c for c in result["capabilities"] if c["kind"] == "code_association")
+    assert association["available"] and "current indexed target" in association["reason"]
+    for kind in ("review", "trace", "skills", "ontology"):
         cap = next(c for c in result["capabilities"] if c["kind"] == kind)
         assert cap["available"] is False and cap["producer"] and cap["reason"]
 
@@ -166,7 +170,7 @@ async def test_cancellation_does_not_turn_into_empty_success(fixture, monkeypatc
     with pytest.raises(asyncio.CancelledError): await task
 
 
-@pytest.mark.parametrize("mutation,state", [("UPDATE fm_v2_sources SET forget_state='forgotten'", "erased"), ("DELETE FROM fm_v2_evidence", "missing")])
+@pytest.mark.parametrize("mutation,state", [("UPDATE fm_v2_sources SET forget_state='forgotten'", "missing"), ("DELETE FROM fm_v2_evidence", "missing")])
 async def test_late_persisted_erasure_or_deletion_retains_no_quote(fixture, monkeypatch, mutation, state):
     args, path, _ = fixture
     import src.memory_versioned as versioned

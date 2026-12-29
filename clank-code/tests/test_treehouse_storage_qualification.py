@@ -1,56 +1,104 @@
-import hashlib
-import json
-import sys
-from email.message import Message
+from copy import deepcopy
 from pathlib import Path
+import sys
 
 import pytest
 
-from scripts.qualify_treehouse import qualify_storage_activation, verify_public_resources, qualify_global_response
+from scripts import qualify_treehouse as qualification
+from src.openclank.treehouse_topics import topic_catalogue
 
 
 def test_packaged_child_flow_contract_on_source_interpreter(tmp_path):
     # Source rehearsal of the same child protocol; installed proof remains release-owned.
-    proof=qualify_storage_activation(Path.cwd(),Path(sys.executable),tmp_path)
-    assert proof['proof']=='offline-packaged-child'
-    assert all(proof[k] for k in ('missingAllFourBeforeActivation','fiveEditedCoursesAndAllOldSchemaRowsUnchanged','replay','fourRootReadAndDraft','incompatibleRefused'))
+    proof = qualification.qualify_storage_activation(Path.cwd(), Path(sys.executable), tmp_path)
+    assert proof["proof"] == "offline-packaged-child"
+    assert all(proof[key] for key in (
+        "missingAllFourBeforeActivation", "fiveEditedCoursesAndAllOldSchemaRowsUnchanged",
+        "replay", "fourCategories", "incompatibleRefused",
+    ))
 
 
-def test_registered_resource_bytes_and_mime_are_verified(tmp_path):
-    manifest={'resources':[]};responses={}
-    for i in range(17):
-        path='static/treehouse/fixtures/fixture'+str(i)+'.json';p=tmp_path/path;p.parent.mkdir(parents=True,exist_ok=True);body=json.dumps({'fixture':i}).encode();p.write_bytes(body)
-        row={'id':str(i),'path':path,'mime':'application/json','bytes':len(body),'digest':'sha256:'+hashlib.sha256(body).hexdigest()};manifest['resources'].append(row)
-        headers=Message();headers['Content-Type']='application/json';responses['/'+path]=(200,headers,body)
-    class Journey:
-        def raw(self,path):return responses[path]
-    assert verify_public_resources(Journey(),tmp_path,manifest)['count']==17
-    key=next(iter(responses));original=responses[key]
-    for bad in [(200,original[1],b'tampered'),(200,Message(),original[2])]:
-        responses[key]=bad
-        with pytest.raises(RuntimeError,match='descriptor differs'):verify_public_resources(Journey(),tmp_path,manifest)
-
-
-def test_current_global_response_probe_uses_normal_auth_without_private_defaults(tmp_path):
+def test_topics_use_normal_auth_and_keep_accounts_separate(tmp_path, monkeypatch):
+    from fastapi import FastAPI
     from fastapi.testclient import TestClient
-    from scripts.treehouse_candidate import build_candidate
-    app=build_candidate(tmp_path);owner=TestClient(app);learner=TestClient(app)
-    password='Synthetic-qualification-only-password'
-    assert owner.post('/api/auth/setup',json={'username':'fixtureowner','password':password}).status_code==200
-    assert owner.post('/api/auth/login',json={'username':'fixtureowner','password':password}).status_code==200
-    assert owner.post('/api/auth/users',json={'username':'fixturelearner','password':password,'is_admin':False}).status_code==200
-    assert learner.post('/api/auth/login',json={'username':'fixturelearner','password':password}).status_code==200
-    class Journey:
-        def __init__(self):self.learner=learner
-        def request(self,path,body=None,opener=None):
-            client=opener or owner;response=client.post(path,json=body) if body is not None else client.get(path)
-            assert response.status_code==200,response.text
-            return response.json()
-        def denied(self,path,body=None,*,status,opener=None):
-            response=(opener or owner).post(path,json=body)
-            assert response.status_code==status,response.text
-    assert owner.get('/api/copal/treehouse').json()['state']['courses']=={}
-    proof=qualify_global_response(Journey())
-    assert proof['evidence']=='submitted-self-report' and proof['reviewedOrAutomaticMastery'] is False
-    assert proof['readingEarnedNoWork'] and proof['clickCompletionDenied'] and proof['accountIsolation'] and proof['exactReplay']
-    assert owner.get('/api/copal/treehouse').json()['state']['courses']=={}
+    from core.auth import AuthManager
+    from core.database import ApiToken, SessionLocal
+    from routes.auth_routes import SESSION_COOKIE, setup_auth_routes
+    from routes.copal_treehouse_routes import setup_treehouse_routes
+    from src.openclank.request_auth import install_request_auth
+
+    app = FastAPI()
+    manager = AuthManager(str(tmp_path / "auth.json"))
+    app.state.auth_manager = manager
+    monkeypatch.setenv("TREEHOUSE_REPOSITORY_PATH", str(tmp_path / "treehouse.sqlite3"))
+
+    async def scoped_next(request, call_next, owner):
+        return await call_next(request)
+
+    install_request_auth(
+        app, auth_manager=manager, session_factory=SessionLocal, api_token_model=ApiToken,
+        account_call_next=scoped_next, trusted_loopback=lambda request: False,
+        desktop_ready_path="/fixture-ready", session_cookie=SESSION_COOKIE,
+    )
+    app.include_router(setup_auth_routes(manager))
+    app.include_router(setup_treehouse_routes(
+        call=None, scope_for=lambda request, workspace: {"workspace_id": workspace or "default"},
+        publish=None,
+    ), prefix="/api/copal")
+    password = "Synthetic-qualification-only-password"
+    assert manager.setup("fixtureowner", password)
+    assert manager.create_user("fixturelearner", password)
+    for username in ("fixtureowner", "fixturelearner"):
+        with TestClient(app, base_url="https://testserver") as client:
+            assert client.get(qualification.PREFIX).status_code == 401
+            credentials = {"username": username, "password": password}
+            assert client.post("/api/auth/login", json=credentials).status_code == 200
+            result = client.get(qualification.PREFIX)
+            assert result.status_code == 200
+            assert result.json() == {
+                **topic_catalogue(), "accountId": manager.account_id(username), "workspace": "default",
+            }
+    assert manager.account_id("fixtureowner") != manager.account_id("fixturelearner")
+
+
+@pytest.mark.parametrize("tamper", [None, "topics", "resource", "awards"])
+def test_qualification_checks_packaged_topics_resources_and_milestones(monkeypatch, tamper):
+    root = Path(__file__).resolve().parents[1]
+    journey = qualification.Journey
+    checked = []
+
+    def denied(self, path, *, status, opener):
+        assert path == qualification.PREFIX and status == 401 and opener is not self.opener
+        checked.append("anonymous")
+
+    def snapshot(self):
+        result = deepcopy(topic_catalogue())
+        if tamper == "topics":
+            result["categories"].pop()
+        return result
+
+    def raw(self, path):
+        checked.append(path)
+        return 200, {}, b"changed" if tamper == "resource" else (root / path.lstrip("/")).read_bytes()
+
+    def request(self, path):
+        assert path == qualification.PREFIX + "/achievements"
+        ids = [] if tamper == "awards" else ["N01", "N02", "N25", "N43"]
+        return {"entries": [{"id": key} for key in ids]}
+
+    monkeypatch.setattr(journey, "denied", denied)
+    monkeypatch.setattr(journey, "snapshot", snapshot)
+    monkeypatch.setattr(journey, "raw", raw)
+    monkeypatch.setattr(journey, "request", request)
+
+    def probe():
+        return qualification.qualify_treehouse("http://127.0.0.1:18888", object(), root, detailed=True)
+
+    if tamper:
+        with pytest.raises(RuntimeError, match="differ|Unexpected achievements"):
+            probe()
+    else:
+        receipt = probe().receipt
+        assert checked == ["anonymous", "/static/js/copal/treehouse.js", "/static/js/copal/topics.css"]
+        assert receipt["resource_count"] == 2
+        assert receipt["coverage"] == "detailed"

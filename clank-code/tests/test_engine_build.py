@@ -22,7 +22,13 @@ def _fixture_install(tmp_path: Path) -> tuple[Path, Path]:
     artifact = install / "1.0.2" / target / ("a" * 16)
     artifact.mkdir(parents=True)
     binary = artifact / ("openclank-engine.exe" if target.startswith("windows-") else "openclank-engine")
-    binary.write_bytes(b"fixture-managed-engine")
+    if target.startswith("windows-"):
+        # Minimal DOS header, PE offset, signature and target machine.
+        import struct
+        machine = {"windows-x64": 0x8664, "windows-arm64": 0xAA64}[target]
+        binary.write_bytes(struct.pack("<2s58xI4sH", b"MZ", 64, b"PE\0\0", machine))
+    else:
+        binary.write_bytes(b"fixture-managed-engine")
     binary.chmod(0o755)
     provenance = {
         "schema_version": 1,
@@ -151,7 +157,9 @@ def test_supported_launchers_enter_the_pre_app_bootstrap():
     expected = {
         "start-macos.sh": 'scripts/openclank_bootstrap.py serve --host "$HOST" --port "$PORT"',
         "launch-windows.ps1": "scripts/openclank_bootstrap.py serve --host $BindHost --port $Port",
-        "build-macos-app.sh": "scripts/openclank_bootstrap.py serve --host 127.0.0.1",
+        "build-macos-app.sh": "scripts/macos_package.py build",
+        "scripts/macos_package.py": 'ROOT / "scripts/macos_entry.py"',
+        "scripts/macos_entry.py": "verify_portable_payload()",
         "open-clank.service": "scripts/openclank_bootstrap.py serve",
     }
     for filename, command in expected.items():

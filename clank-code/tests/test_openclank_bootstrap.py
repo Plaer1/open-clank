@@ -153,7 +153,7 @@ def test_provider_environment_is_named_but_value_is_never_reported(
     assert "never-print-this-value" not in error
 
 
-def test_runtime_command_reports_admitted_components(capsys):
+def test_runtime_command_reports_admitted_components(capsys, runtime_worker):
     module = _module()
     assert module.main(["runtime", "--repo-root", str(SCRIPT.parents[1])]) == 0
     report = capsys.readouterr().out

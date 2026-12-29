@@ -11,7 +11,6 @@ from src.openclank.copal_planning import (
     event_document_name,
     event_from_document,
     expand_recurrence,
-    legacy_inventory,
     merge_event,
     planning_projection,
     reparent_track,
@@ -98,7 +97,7 @@ def test_event_patch_is_field_scoped_revision_payload_and_validates_dates():
         merge_event(current, {"madeUp": True}, TRACKS)
 
 
-def test_legacy_inventory_maps_tracks_shared_fuzzy_stages_and_unknowns():
+def test_legacy_planning_requires_offline_conversion_and_preserves_source():
     planning = {
         "id": "LEGACY",
         "head": "legacy-head",
@@ -119,15 +118,10 @@ def test_legacy_inventory_maps_tracks_shared_fuzzy_stages_and_unknowns():
         }),
     }
 
-    inventory = legacy_inventory(planning)
-
-    assert len(inventory["tracks"]) == 2
-    assert len(inventory["events"]) == 2
-    assert inventory["events"][0]["sharedTrackIds"] == ["car"]
-    assert inventory["events"][0]["copal_extra"]["unknownOriginal"] == 42
-    assert inventory["events"][0]["stages"][0]["id"].startswith("stage-")
-    assert inventory["events"][1]["floating"] is True
-    assert inventory["metadata"] == {"title": "Move", "globalStart": "2026-07-01"}
+    original = dict(planning)
+    with pytest.raises(PlanningValidationError, match="convert it offline"):
+        planning_projection([planning])
+    assert planning == original
 
 
 def test_planning_projection_is_query_over_canonical_event_documents():

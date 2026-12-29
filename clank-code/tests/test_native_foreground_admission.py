@@ -1,3 +1,4 @@
+import sys
 from types import SimpleNamespace
 
 import pytest
@@ -225,6 +226,36 @@ async def test_guarded_native_foreground_holds_real_occupancy_until_known_termin
         memory_provider=provider, canonical_source_provider=provider, data_dir=tmp_path, grant_store=object(),
     ))
     monkeypatch.setattr(model_dispatch, "_agent_supervisor", primary)
+    if not sys.platform.startswith("linux"):
+        # Exclusive S05 admission requires Linux mount and flock verification.
+        from src.openclank.server_manager import ServerManagerError
+        with pytest.raises(ServerManagerError, match="supported local OS lock"):
+            acquire_server_lifetime_guard(str(tmp_path), exclusive=True)
+        with pytest.raises(ServerManagerError, match="supported local OS lock"):
+            acquire_database_lifetime_guard(str(database), exclusive=True)
+
+        # Exercise the same SQLite enrollment/retirement transitions on other
+        # platforms with only the Linux lock boundary replaced in this test.
+        from src.openclank import server_manager
+
+        class TestGuard:
+            def __init__(self, path, *, exclusive):
+                self.path = path
+                self.exclusive = exclusive
+                self.closed = False
+
+            def assert_held(self):
+                assert not self.closed
+
+            def close(self):
+                self.closed = True
+
+        def local_only(path):
+            assert Path(path).resolve().is_relative_to(tmp_path.resolve())
+
+        monkeypatch.setattr(server_manager, "require_local_profile_path", local_only)
+        monkeypatch.setattr(server_manager, "ServerLifetimeGuard", TestGuard)
+        monkeypatch.setattr(server_manager, "_acquire_lifetime_guard", TestGuard)
     guard = acquire_server_lifetime_guard(str(tmp_path), exclusive=True)
     database_guard = acquire_database_lifetime_guard(str(database), exclusive=True)
     admission = await barrier.acquire("alice")

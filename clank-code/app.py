@@ -47,6 +47,7 @@ from src.source_layout import load_source_environment
 load_source_environment()
 
 # Resolve the host-owned worker before consumers bind their process configuration.
+from src.openclank.worker_lifecycle import _is_orphaned_open_clank_agent_worker
 from src.openclank.memery_builder import memery_worker_path
 os.environ["OPEN_CLANK_MEMERY_WORKER"] = memery_worker_path()
 
@@ -5241,29 +5242,6 @@ def _reap_orphaned_children(grace_seconds: float = 2.0) -> None:
             os.kill(pid, _signal.SIGKILL)
         except ProcessLookupError:
             pass
-
-
-def _is_orphaned_open_clank_agent_worker(
-    cmd: str,
-    ppid: int,
-    me: int,
-    parent_cmd: str | None,
-) -> bool:
-    """Return whether this is an orphaned bundled Open Clank agent worker.
-
-    Match both the repository-owned binary and its ``acp`` command. Personal
-    ``mimo serve`` processes on the same PC are outside Open Clank's lifecycle
-    and must never be touched.
-    """
-    bundled_binary = str((Path(__file__).resolve().parent / "bin" / "mimo").resolve())
-    argv = cmd.split()
-    if len(argv) < 2 or argv[0] != bundled_binary or argv[1] != "acp":
-        return False
-    if ppid == me:
-        return False
-    if parent_cmd is not None and "app.py" in parent_cmd:
-        return False
-    return True
 
 
 def _reap_orphaned_mimo_workers() -> None:
