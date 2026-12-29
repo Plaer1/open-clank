@@ -114,7 +114,7 @@ window.OpenClankSetup = function mountSetup(root, send) {
       button('Back','back'); button('Accept & continue','credits',true);
     } else if (s.phase === 'credits') {
       title.textContent = t('Licenses & credits');
-      paragraph('Thank you to the contributors whose code, research, fonts and artwork make Open Clank possible.');
+      paragraph('Thank you to the contributors behind Odysseus, Copal, MiMo Code, opencode, Lore and the tools, fonts and artwork that make Open Clank possible.');
       if (window.setupDocuments) {
         const {notices, markdown, labels} = window.setupDocuments;
         const labelFor = name => t(noticeTitles[name] || labels?.[name] || name);

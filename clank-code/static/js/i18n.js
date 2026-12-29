@@ -15,6 +15,7 @@ const SKIP_SELECTOR = [
   '.research-job-report-body', '.task-log-row-body',
 ].join(',');
 const PROMPTS = {
+  fr: ['Afficher l’interface en français ?', 'Passer au français', 'Pas maintenant'],
   'zh-Hans': ['是否将语言切换为简体中文？', '切换', '暂不'],
   'zh-Hant': ['要將介面語言切換為繁體中文嗎？', '切換', '暫時不要'],
   'es-419': ['¿Quieres cambiar el idioma a español latinoamericano?', 'Cambiar', 'Ahora no'],
@@ -33,6 +34,7 @@ const PROMPTS = {
   fa: ['آیا می‌خواهید زبان را به فارسی تغییر دهید؟', 'تغییر', 'فعلاً نه'],
 };
 const LANGUAGE_CHANGED = {
+  fr: 'L’interface est maintenant en français.',
   en: 'Language changed to English.', 'zh-Hans': '语言已切换为简体中文。', ja: '言語を日本語に変更しました。',
   'zh-Hant': '介面語言已切換為繁體中文。', 'es-419': 'Se cambió el idioma a español latinoamericano.',
   ko: '언어가 한국어로 변경되었습니다.', es: 'El idioma cambió a español.', hi: 'भाषा हिन्दी में बदल दी गई है।',

@@ -4,6 +4,10 @@ Open Clank brings together Copal’s document workspace, Epic Games’ Lore hist
 
 Open Clank is distributed under **AGPL-3.0-or-later**; see [LICENSE](../LICENSE). Included components keep their own copyright and license terms. This document does not relicense them or describe the core as MIT/permissive. Full path/pin/version qualifications and asset fingerprints are in [Included component provenance](licenses/BUNDLED-COMPONENTS.md). If a credit is missing or misattributed, please open an issue.
 
+## French edition
+
+French localization credit goes to **[@quackadoodlegpt](https://github.com/quackadoodlegpt)** across the interface, handbook, installers and expanded current-release catalog. His [original contribution](https://github.com/quackadoodlegpt/open-clank/commit/8c6c905d3d45718a7f3545373a72c09462c96fdf) established the terminology and language-switching checks used for the additional keys.
+
 ## Clankshop contribution
 
 **[@quackadoodlegpt](https://github.com/quackadoodlegpt)** contributed the complete Workshop, Idle, Drift and mobile overhaul in [PR #19](https://github.com/Plaer1/open-clank/pull/19). The Den loft and shared factory landmark build on that work.

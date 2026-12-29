@@ -2700,7 +2700,8 @@ async function initSearchSettings() {
         extra = ' (' + s.search_url + ')';
       }
       var count = s.search_result_count || 5;
-      msg.textContent = 'Active: ' + label + extra + ' \u00b7 ' + count + ' results';
+      // Keep catalog phrases separate so the result count cannot absorb the status prefix.
+      msg.replaceChildren('Active: ', label, extra, ' \u00b7 ', count + ' results');
       msg.style.color = active === 'disabled' ? 'var(--red)' : (_searchNeedsKey[active] && !hasKey) ? 'var(--red)' : 'var(--fg)';
     } catch (e) { /* ignore */ }
   }

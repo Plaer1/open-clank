@@ -11,7 +11,8 @@
     "es",
     "es-419",
     "ar",
-    "ko"
+    "ko",
+    "fr"
   ],
   "plural_suffix_slots": {
     "ui.add.gpu.value.value": [
@@ -291,6 +292,15 @@
     ]
   },
   "template_slot_forms": {
+    "ui.permission.mode.value": {
+      "0": [
+        "Manual",
+        "Yolo",
+        "Auto",
+        "Routine",
+        "Strict"
+      ]
+    },
     "ui.value.value.tokens.value": {
       "0": [
         "#"

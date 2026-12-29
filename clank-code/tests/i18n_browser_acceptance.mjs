@@ -188,7 +188,7 @@ try {
     };
   })()`);
   const japanese = await readSettings();
-  const released = ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko"];
+  const released = ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko", "fr"];
   assert.deepEqual([...japanese.options].sort(), [...released].sort());
   assert.equal(japanese.selected, 'ja');
   assert.match(japanese.label, /言語/);
@@ -228,6 +228,11 @@ try {
     const settings = await readSettings();
     assert.equal(settings.selected, next);
     assert.equal(settings.dir, next === 'ar' ? 'rtl' : 'ltr');
+    if (next === 'fr') {
+      assert.equal(settings.label, 'Langue de l’interface');
+      assert.equal(await evaluate("window.openClankI18n.t('Permission mode: Manual')"), 'Mode d’autorisation : Manuel');
+      assert.equal(await evaluate("window.openClankI18n.t('New Chat')"), 'Nouvelle discussion');
+    }
     if (next !== 'en') assert.notEqual(settings.label, 'Interface language');
   }
 
@@ -317,7 +322,8 @@ try {
     const ui = window.openClankI18n;
     const frame = document.createElement('iframe');
     frame.hidden = true;
-    frame.src = '/static/treehouse-course-overview.html';
+    // Use a stable page. The legacy TreeHouse overview immediately redirects.
+    frame.src = '/static/login.html';
     const loaded = new Promise(resolve => frame.addEventListener('load', resolve, {once:true}));
     document.body.append(frame);
     await loaded;
@@ -360,6 +366,7 @@ try {
   fs.writeFileSync(path.join(outputDir, 'japanese-interface.png'), Buffer.from(capture.data, 'base64'));
 
   for (const [requested, expected, endonym] of [
+    ['fr-FR', 'fr', 'français'], ['fr-CA', 'fr', 'français'],
     ['zh-CN', 'zh-Hans', '简体中文'], ['zh-SG', 'zh-Hans', '简体中文'],
     ['zh-Hant-TW', 'zh-Hant', '繁體中文'], ['zh-HK', 'zh-Hant', '繁體中文'], ['es-MX', 'es-419', 'español latinoamericano'],
     ['ko-KR', 'ko', '한국어'],
