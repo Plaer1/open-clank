@@ -143,7 +143,7 @@ async def test_memory_reconcile_drain_is_owner_filtered(monkeypatch):
     calls: list[tuple[str, bool]] = []
 
     class SkillForget:
-        async def reconcile(self, _provider, *, owner: str, filter_owner: bool):
+        async def reconcile(self, _provider, *, owner: str, filter_owner: bool, coverage=None):
             calls.append((owner, filter_owner))
             started[owner].set()
             await release[owner].wait()
@@ -152,7 +152,7 @@ async def test_memory_reconcile_drain_is_owner_filtered(monkeypatch):
     lifecycle = MemoryLifecycleCoordinator(object(), skill_forget=SkillForget())
     lifecycle._schedule_reconcile("alice")
     lifecycle._schedule_reconcile("bob")
-    await asyncio.gather(started["alice"].wait(), started["bob"].wait())
+    await asyncio.wait_for(asyncio.gather(started["alice"].wait(), started["bob"].wait()), timeout=5)
 
     draining = asyncio.create_task(lifecycle.drain_owner_reconcile_tasks("ALICE"))
     await asyncio.sleep(0)
@@ -225,7 +225,7 @@ async def test_groom_drain_waits_for_active_owner_and_fence_stops_next_write():
 
 
 @pytest.mark.asyncio
-async def test_app_composite_quiesces_in_write_dependency_order(monkeypatch):
+async def test_app_composite_quiesces_in_write_dependency_order(monkeypatch, tmp_path):
     import app as app_module
     from routes import skills_routes
 
@@ -276,7 +276,13 @@ async def test_app_composite_quiesces_in_write_dependency_order(monkeypatch):
     monkeypatch.setattr(app_module, "email_router", EmailRouter())
     monkeypatch.setattr(app_module, "research_handler", Research())
 
-    result = await app_module.app.state.quiesce_account_owner_writers("alice")
+    from src import constants
+    from src.openclank.file_policy import FilePolicyRepository
+    monkeypatch.setattr(constants, "COOKBOOK_STATE_FILE", str(tmp_path / "cookbook.json"))
+    monkeypatch.setattr(app_module, "canonical_memory_lifecycle", app_module.memory_lifecycle)
+    monkeypatch.setattr(app_module.app.state, "files_policy_repository", FilePolicyRepository(tmp_path / "files.db"))
+    monkeypatch.setattr(app_module.auth_manager, "account_id", lambda owner: "account-alice")
+    result = await app_module.app.state.quiesce_account_owner_writers("alice", subject_id="account-alice")
 
     assert events == [
         ("agent", "alice"),
@@ -296,16 +302,36 @@ async def test_app_composite_quiesces_in_write_dependency_order(monkeypatch):
         "email_writers",
         "memory_reconcile",
         "memory_groom",
+        "cookbook_acquisitions",
         "research",
     }
 
 
-def test_auth_settings_write_is_not_bootstrap_exempt():
-    import app as app_module
+def test_auth_settings_write_is_not_bootstrap_exempt(tmp_path):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from core.auth import AuthManager
+    from core.database import ApiToken, SessionLocal
+    from src.openclank.request_auth import install_request_auth
 
-    assert app_module._is_auth_exempt("/api/auth/settings", "GET") is True
-    assert app_module._is_auth_exempt("/api/auth/settings", "HEAD") is True
-    assert app_module._is_auth_exempt("/api/auth/settings", "POST") is False
+    app = FastAPI()
+    manager = AuthManager(str(tmp_path / "auth.json"))
+    app.state.auth_manager = manager
+    assert manager.setup("alice", "temporary-fixture-password")
+
+    @app.api_route("/api/auth/settings", methods=["GET", "HEAD", "POST"])
+    async def settings():
+        return {"ok": True}
+
+    install_request_auth(
+        app, auth_manager=manager, session_factory=SessionLocal, api_token_model=ApiToken,
+        account_call_next=None, trusted_loopback=lambda request: False,
+        desktop_ready_path="/fixture-ready", session_cookie="fixture",
+    )
+    with TestClient(app) as client:
+        assert client.get("/api/auth/settings").status_code == 200
+        assert client.head("/api/auth/settings").status_code == 200
+        assert client.post("/api/auth/settings").status_code == 401
 
 
 def test_durable_account_lifecycle_is_not_cancelled_by_global_timeout():
