@@ -14,7 +14,7 @@
 #ifndef SetupCredits
   #error SetupCredits must point to the release notice directory
 #endif
-#define ReleaseBeta "4.20"
+#define ReleaseBeta "4.2.1"
 #define ThemeArt "..\static\brand\open-clank\installer\windows"
 #if Target == "windows-arm64"
   #define AllowedArchitecture "arm64"

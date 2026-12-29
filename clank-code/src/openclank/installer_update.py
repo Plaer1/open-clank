@@ -18,7 +18,7 @@ MAX_METADATA_BYTES = 4 * 1024 * 1024
 MAX_INSTALLER_BYTES = 2 * 1024 * 1024 * 1024
 EDITIONS = {'no-emoji', 'with-emoji'}
 NUMERIC_VERSION = r'(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})\.(0|[1-9][0-9]{0,5})'
-BETA_NUMBER = r'([1-9][0-9]{0,4})(?:\.(0|[1-9][0-9]{0,4}))?'
+BETA_NUMBER = r'([1-9][0-9]{0,4})(?:\.(0|[1-9][0-9]{0,4})(?:\.(0|[1-9][0-9]{0,4}))?)?'
 RELEASE_TAG = re.compile(r'v' + NUMERIC_VERSION + r'-beta\.' + BETA_NUMBER + r'\Z')
 INSTALLER_ID = r'Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenClank.Beta1.windows-x64_is1'
 INSTALLER_EDITION_KEY = r'Software\OpenClank\Installer\windows-x64'
@@ -35,9 +35,12 @@ class Version:
     patch: int
     beta: int
     revision: int = -1
+    subrevision: int = -1
 
     @property
     def beta_label(self):
+        if self.subrevision >= 0:
+            return f'{self.beta}.{self.revision}.{self.subrevision}'
         return self.beta if self.revision < 0 else f'{self.beta}.{self.revision}'
 
     @property

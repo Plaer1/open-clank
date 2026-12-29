@@ -188,3 +188,14 @@ def test_reads_current_windows_installer_and_only_matching_edition_marker(tmp_pa
     assert updates.installed_windows_update().edition is None
     records[updates.INSTALLER_ID]['InstallLocation'] = str(tmp_path / 'other')
     assert updates.installed_windows_update() is None
+
+
+def test_three_part_beta_upgrade_from_420_preserves_edition():
+    installed = updates.Installation(updates.Version(1, 4, 20, 4, 20), 'no-emoji')
+    new = updates.Version(1, 4, 21, 4, 2, 1)
+    candidate = updates.choose_release([release(new, edition='no-emoji')], installed, 'no-emoji')
+    assert candidate.version.tag == 'v1.4.21-beta.4.2.1'
+    assert candidate.name == 'Open-Clank-Beta-4.2.1-windows-x64-no-emoji-Setup.exe'
+    assert candidate.public_view()['beta'] == '4.2.1'
+    assert updates.Version(1, 4, 21, 4, 2, 10) > new
+    assert not updates.RELEASE_TAG.fullmatch(new.tag + '.1')

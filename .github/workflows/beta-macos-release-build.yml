@@ -1,4 +1,4 @@
-name: Beta 4.20 macOS release build
+name: Beta 4.2.1 macOS release build
 
 on:
   workflow_dispatch:
@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   macos:
-    if: github.ref == 'refs/heads/beta-4' || github.ref == 'refs/tags/v1.4.20-beta.4.20'
+    if: github.ref == 'refs/heads/beta-4' || github.ref == 'refs/tags/v1.4.21-beta.4.2.1'
     runs-on: macos-15
     timeout-minutes: 180
     defaults:

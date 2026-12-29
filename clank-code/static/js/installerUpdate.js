@@ -5,7 +5,7 @@ const RELEASES = 'https://github.com/Plaer1/open-clank/releases';
 
 function officialRelease(value) {
   return typeof value === 'string' &&
-    /^https:\/\/github\.com\/Plaer1\/open-clank\/releases(?:\/tag\/v\d+\.\d+\.\d+-beta\.\d+(?:\.\d+)?)?$/.test(value)
+    /^https:\/\/github\.com\/Plaer1\/open-clank\/releases(?:\/tag\/v\d+\.\d+\.\d+-beta\.\d+(?:\.\d+){0,2})?$/.test(value)
     ? value : RELEASES;
 }
 
