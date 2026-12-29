@@ -3,6 +3,10 @@
 
 from fastapi import APIRouter, HTTPException, UploadFile, File, Request
 import logging
+import hashlib
+from fastapi.responses import StreamingResponse
+from starlette.concurrency import run_in_threadpool
+from src.openclank import parakeet
 
 from src.upload_limits import read_upload_limited, STT_MAX_AUDIO_BYTES
 from src.auth_helpers import require_user
@@ -26,9 +30,55 @@ def _speech_owner(request: Request) -> tuple[str, str]:
     return settings_owner or "local-installation", settings_owner
 
 
+def _destination(owner, route):
+    family = route.get("family_id", "")
+    host = route.get("destination_host") or {
+        "openai": "api.openai.com", "deepgram": "api.deepgram.com",
+    }.get(family, family)
+    stamp = (owner, route.get("connection_id"), route.get("connection_revision"),
+             route["model_route_id"], route.get("route_revision"), host)
+    return {
+        "destination": f"{route.get('connection_label') or family} ({host})",
+        "destination_pin": hashlib.sha256(repr(stamp).encode()).hexdigest(),
+    }
+
+
+def _local_folder(request):
+    if getattr(request.state, "api_token", False):
+        raise HTTPException(403, "Interactive access required")
+    owner, _ = _speech_owner(request)
+    return parakeet.directory(owner)
+
+
 def setup_stt_routes(stt_service):
     """Setup STT routes with the provided STT service"""
     router = APIRouter(prefix="/api/stt", tags=["stt"])
+
+    @router.get("/parakeet")
+    async def local_status(request: Request):
+        return parakeet.status(_local_folder(request))
+
+    @router.post("/parakeet")
+    async def install_local(request: Request):
+        folder = _local_folder(request)
+        if not parakeet.status(folder)["runtime"]:
+            raise HTTPException(503, "Install optional onnx-asr CPU support first")
+        return StreamingResponse(parakeet.download(folder), media_type="application/x-ndjson")
+
+    @router.delete("/parakeet")
+    async def delete_local(request: Request):
+        await run_in_threadpool(parakeet.remove, _local_folder(request))
+        return {"installed": False}
+
+    @router.post("/parakeet/transcribe")
+    async def transcribe_local(request: Request, file: UploadFile = File(...)):
+        folder = _local_folder(request)
+        audio = await read_upload_limited(file, 16000 * 2 * 60, "PCM16 audio")
+        try:
+            text = await run_in_threadpool(parakeet.transcribe, folder, audio)
+        except (OSError, ImportError, ValueError, RuntimeError) as exc:
+            raise HTTPException(503, "Parakeet unavailable. Check the model and CPU runtime.") from exc
+        return {"text": text}
 
     @router.get("/stats")
     async def get_stt_stats(request: Request):
@@ -53,7 +103,7 @@ def setup_stt_routes(stt_service):
                     else ((route or {}).get("model_name") or (route or {}).get("model_id") or "")
                 ),
                 "language": settings.get("stt_language", ""),
-                **({"model_route_id": route["model_route_id"]} if route else {}),
+                **({"model_route_id": route["model_route_id"], **_destination(owner, route)} if route else {}),
             }
         except HTTPException:
             raise
@@ -84,6 +134,9 @@ def setup_stt_routes(stt_service):
                     detail={"message": "STT service not available or set to browser mode"},
                 )
 
+            pin = request.headers.get("X-STT-Destination")
+            if pin is not None and pin != _destination(owner, route)["destination_pin"]:
+                raise HTTPException(409, "Transcription destination changed. Review the destination again.")
             audio_bytes = await read_upload_limited(file, STT_MAX_AUDIO_BYTES, "Audio file")
             if not audio_bytes:
                 raise HTTPException(status_code=400, detail={"message": "Empty audio file"})

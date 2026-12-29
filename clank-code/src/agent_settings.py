@@ -117,7 +117,7 @@ def admit_agent_settings(owner: str, settings: Mapping[str, Any], *, generation:
     return AdmittedAgentSettings(str(owner), int(generation), _freeze(effective))
 
 DEFAULT_AGENT_SETTINGS = {
-    "compaction": {"auto": True, "prune": True, "tail_turns": 2, "preserve_recent_tokens": None, "reserved": None, "max_context": None},
+    "compaction": {"auto": True, "prune": True, "responses_output_floor": False, "tail_turns": 2, "preserve_recent_tokens": None, "reserved": None, "max_context": None},
     "checkpoint": {"reserved": 13000, "max_writer_failures": 3, "fork": False, "push_caps": {}},
     "suggestions": {"enabled": False},
     "worker_naming": {"enabled": False},
@@ -166,6 +166,7 @@ FIELD_SPECS = {
     "tokenomics.json_whitespace": ("boolean", None, None, "Request compact JSON tool views when the source and route are qualified"),
     "compaction.auto": ("boolean", None, None, "Automatic context compaction"),
     "compaction.prune": ("boolean", None, None, "Prune old tool output"),
+    "compaction.responses_output_floor": ("boolean", None, None, "Use reported output as a floor for opaque OpenAI Responses during compaction"),
     "compaction.tail_turns": ("integer", 0, 1000, "Recent turns kept during compaction"),
     "compaction.preserve_recent_tokens": ("integer", 0, 8_000_000, "Recent token budget; zero is explicit"),
     "compaction.reserved": ("integer", 0, 2_000_000, "Compaction token reserve"),

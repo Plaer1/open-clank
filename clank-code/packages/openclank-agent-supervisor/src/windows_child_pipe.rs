@@ -98,7 +98,8 @@ impl WindowsControlProcess {
                 return Err(io::Error::last_os_error());
             }
             runtime.block_on(async {
-                tokio::time::timeout(CONTROL_TIMEOUT, async {
+                // Cold Windows process creation can outlast a normal pipe exchange.
+            tokio::time::timeout(Duration::from_secs(30), async {
                     loop {
                         pipe.connect().await?;
                         let mut pid = 0;

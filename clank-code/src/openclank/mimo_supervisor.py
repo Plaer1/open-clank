@@ -1185,7 +1185,7 @@ class MimoSupervisor:
         finally:
             await self.delete_session(session_id)
 
-    async def execute_operation(self, payload: dict) -> dict:
+    async def execute_operation(self, payload: dict, *, utility=None) -> dict:
         """Run one non-streaming model operation through managed ACP."""
 
         if not self._client or not self.is_alive():
@@ -1203,7 +1203,10 @@ class MimoSupervisor:
                 admission_gap = True
                 logger.warning("managed operation logging unavailable: %s", type(exc).__name__)
         try:
-            result = await self._client.execute_managed_operation(payload)
+            if utility is None:
+                result = await self._client.execute_managed_operation(payload)
+            else:
+                result = await self._client.execute_managed_operation(payload, utility=utility)
             if admission_gap:
                 result = {**result, "identityCoverage": "partial",
                           "lossReasons": list(dict.fromkeys([*(result.get("lossReasons") or []), "admission_unavailable"]))}
@@ -1216,7 +1219,7 @@ class MimoSupervisor:
                     logger.warning("managed operation logging finalization unavailable: %s", type(exc).__name__)
 
     async def execute_prepared_option_operation(self, payload: dict, *, utility=None) -> dict:
-        """Pin exact host-prepared auxiliary options without root capture ownership."""
+        """Pin exact host-prepared auxiliary options through worker execution."""
         from src.openclank.operation_journal import canonical_request_hash
         callbacks = self._managed_callbacks
         if callbacks is None or not self._client or not self.is_alive():
@@ -1281,6 +1284,9 @@ class MimoSupervisor:
             raise RuntimeError("Open Clank managed provider control is unavailable")
         method = "_openclank/operations/v1/execute"
         request = validate_engine_method_request(method, payload)
+        # Borrowed roots already have a logging owner (e.g. foreground chat).
+        if getattr(utility, "owns_logging_root", False):
+            return validate_engine_method_result(method, await self.execute_operation(request, utility=utility))
         return validate_engine_method_result(method, await self._client.execute_managed_operation(request, utility=utility))
 
     async def negotiate_session(

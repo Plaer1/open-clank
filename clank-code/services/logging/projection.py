@@ -147,6 +147,32 @@ def normalize_filters(filters=None):
     return f
 
 
+def _actor_transfer(part, evidence, actor_runs):
+    """Called only for qualified tool parts. Never export unobserved child IDs or tool arguments."""
+    if part.get("tool") != "actor":
+        return {}
+    state = part["state"]
+    metadata, args = state.get("metadata"), state.get("input")
+    if type(metadata) is not dict or type(args) is not dict or type(args.get("operation")) is not dict:
+        return {}
+    proof = metadata.get("actorTransfer")
+    if (type(proof) is not dict or type(proof.get("version")) is not int or proof["version"] != 1
+            or type(proof.get("childRevision")) is not int or not 0 < proof["childRevision"] <= 9007199254740991):
+        return {}
+    session, parent = evidence["sessionID"], evidence["actorID"]
+    child, revision = metadata.get("actorId"), proof["childRevision"]
+    if (type(child) is not str or not child or child == parent or metadata.get("sessionId") != session
+            or (session, parent, evidence["executionRevision"]) not in actor_runs
+            or (session, child, revision) not in actor_runs):
+        return {}
+    action, status, kind = args["operation"].get("action"), state.get("status"), proof.get("kind")
+    if ((kind == "handoff" and ((status == "running" and action in ("run", "spawn"))
+                                or (status == "completed" and action == "spawn")))
+            or (kind == "return" and status == "completed" and action == "run")):
+        return {"actorTransfer": {"version": 1, "kind": kind, "actorId": child, "executionRevision": revision}}
+    return {}
+
+
 class LoggingProjection:
     def __init__(self, archive_path, *, session_factory=None, cursor_secret=None, archive_owner_resolver=None):
         self.archive_path = str(archive_path)
@@ -549,7 +575,7 @@ class LoggingProjection:
             return self._envelope(owner, items, revision, query, cursor, offset + len(items), limit, more, reason=reason)
 
     def clankshop_activity(self, account, chat, workspace, session, map_revision, binding_revision,
-                           holder, generation, cursor=None, *, limit=64, cancel_event=None, deadline=None):
+                           holder, generation, cursor=None, *, actor_runs=(), limit=64, cancel_event=None, deadline=None):
         """Bounded body-free archive delta; an invalidated prefix requires a fresh baseline."""
         if (not all(isinstance(v, str) and v and len(v) <= 512 for v in (account, chat, workspace, session, holder))
                 or any(type(v) is not int or v < 0 for v in (map_revision, binding_revision, generation))
@@ -658,6 +684,7 @@ class LoggingProjection:
                         'rootOperationId': evidence['rootOperationID'], 'state': phase, 'outcome':outcome,
                         'label': label, 'labelBasis':label_basis, 'coverage': coverage,
                         'firstActivity': first_activity, 'firstTerminal': first_terminal,
+                        **_actor_transfer(part, evidence, actor_runs),
                         **({'activitySequence':evidence['sequence']} if phase!='terminal' else {})})
                 except (ValueError, TypeError, KeyError, UnicodeError): continue
             payload = {'scope':scope, 'seq':seq, 'anchor':anchor(seq)}

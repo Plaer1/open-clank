@@ -26,6 +26,8 @@ Open **Copal → Editor** to use **the orb**. Split the view to keep two files o
 
 ## Learn, plan, and pick up where you left off
 
+In a saved chat, choose [**Learn**](clank-code/docs/learning.md) to work through prerequisites, try a coding challenge or review due cards. Select a passage and choose **Ask about selection** to explore it in a side chat.
+
 TreeHouse groups topics by category. Search by name and expand a topic to follow related links.
 
 - **Tasks, Calendar, and Timeline** separate your next steps from scheduled agent work. Sync your calendar and revisit project milestones.
@@ -34,7 +36,9 @@ TreeHouse groups topics by category. Search by name and expand a topic to follow
 
 ## Make the workspace yours
 
-Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open **Clankshop** to watch tool activity move a factory or drive a car in Drift.
+Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open [**Clankshop**](clank-code/docs/clankshop.md) to follow a worker in Workshop, wave to the resident in Den, steer through pickups in Drift or unlock machine parts in Idle. **Review** opens pending decisions from any view.
+
+Use [daily summary playback](clank-code/docs/clankshop.md#review-daily-summaries) to compare a worker’s completed and failed calls over time. Completed tool calls unlock parts automatically. [Human activity tracking](clank-code/docs/clankshop.md#see-what-counts) is optional and starts off for each account. You can pause tracking or clear its counts while keeping earned upgrades.
 
 ![Six Open Clank backgrounds: Signal Routes, Kene-inspired Signal Weave, Signal Loom, Emoji Drift, Matrix Rain, and Emoji Rain.](clank-code/docs/assets/backgrounds.webp)
 
@@ -71,5 +75,7 @@ Agents use the server account’s OS permissions. Read the [security guide](.git
 [Upgrade](clank-code/docs/upgrading.md) · [Backup and restore](clank-code/docs/backup-restore.md) · [Known limits](clank-code/docs/known-limits.md) · [Contribute](.github/CONTRIBUTING.md)
 
 ## Credits and license
+
+**Thank you to [@quackadoodlegpt](https://github.com/quackadoodlegpt) for the complete Workshop, Idle, Drift and mobile overhaul in [Clankshop PR #19](https://github.com/Plaer1/open-clank/pull/19).**
 
 Open Clank is licensed under [AGPL-3.0-or-later](LICENSE). See the [acknowledgments](clank-code/ACKNOWLEDGMENTS.md), [bundled component notices](clank-code/licenses/BUNDLED-COMPONENTS.md) and [reference credits](clank-code/licenses/REFERENCE-CREDITS.md).

@@ -10,21 +10,25 @@ from src.openclank.orchestration_projection import session_http_path
 async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambda: True,
                               root_operation_id=None, before_stop=None):
     """Return active count on read, or number of confirmed cancellations on Stop."""
+    from src.openclank.learning_runtime import active_learning_workers
     state = request.app.state
+    auth = getattr(state, "auth_manager", None)
+    account = auth.account_id(owner) if auth else None
+    if account and (not current() or auth.username_for_account_id(account) != owner):
+        raise HTTPException(409, "Chat worker selection changed")
+    learning = active_learning_workers(account, chat, stop=stop, current=current)
     supervisor = getattr(state, "mimo_supervisor", None)
     if getattr(supervisor, "backend_name", None) != "acp":
         if stop and before_stop is not None:
             await before_stop({root_operation_id} if root_operation_id else set())
-        return 0
+        return learning
     pool = supervisor.owner_lifecycle_pool()
     worker = pool.worker_for_owner(owner)
     bridge = getattr(worker, "_bridge", None)
     if not bridge or bridge._owner != owner or not worker.is_alive():
         if stop and before_stop is not None:
             await before_stop({root_operation_id} if root_operation_id else set())
-        return 0
-    auth = state.auth_manager
-    account = auth.account_id(owner)
+        return learning
     holder = bridge._managed_provider_generation
     process = worker._proc
 
@@ -48,7 +52,7 @@ async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambd
     if not holder:
         if stop and before_stop is not None:
             await before_stop({root_operation_id} if root_operation_id else set())
-        return 0
+        return learning
     async with bridge._managed_execution_lock:
         validate()
         targets = workers()
@@ -62,7 +66,7 @@ async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambd
             if before_stop is not None:
                 await before_stop(roots)
     if not stop or not targets:
-        return len(targets)
+        return learning + len(targets)
 
     root = bridge.mapped_sessions(owner=owner).get(chat)
     if not root or any(entry.get("rootSessionID") != root for entry in targets):
@@ -92,4 +96,4 @@ async def mapped_chat_workers(request, chat, owner, *, stop=False, current=lambd
                                (entry["sessionID"], entry["actorID"], entry["executionRevision"]) not in seen]
     except (ValueError, httpx.HTTPError) as exc:
         raise HTTPException(503, "Could not confirm that every mapped worker stopped") from exc
-    return stopped
+    return learning + stopped

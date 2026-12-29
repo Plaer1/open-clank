@@ -7260,11 +7260,12 @@ NOTE: At any point in time through this workflow you should feel free to ask the
             systemMode: directPrompt?.systemMode ?? sessionPrompt.systemMode,
             harness: sessionPrompt.harness,
           }
+          const latestUsageID = lastFinished?.id
           const usageRecovered =
-            !!lastFinished &&
+            !!latestUsageID &&
             msgs.some(
               (msg) =>
-                msg.info.id > lastFinished.id &&
+                msg.info.id > latestUsageID &&
                 msg.parts.some((part) => part.type === "checkpoint" || part.type === "compaction"),
             )
 
@@ -7498,6 +7499,13 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           //      high turned a one-time heads-up into per-turn nagging. We now
           //      dedup across the recent conversation window, not just the
           //      current user message.
+          // A pre-cut reading or another model's token count cannot describe
+          // the active window, even when the original tail remains visible.
+          if (lastFinished && (usageRecovered || lastFinished.sessionID !== sessionID ||
+              lastFinished.providerID !== model.providerID || lastFinished.modelID !== model.id ||
+              lastFinished.summary || lastFinished.error)) {
+            lastFinishedForPrune = lastFinished = undefined
+          }
           if (lastFinished && lastFinished.summary !== true && model) {
             const cfg = admittedConfig ?? (yield* config.get())
             const pressure = contextPressureLevel({ cfg, tokens: lastFinished.tokens, model })
@@ -9134,6 +9142,26 @@ NOTE: At any point in time through this workflow you should feel free to ask the
           finalIsError ? "error" : "completed",
           Option.isSome(lastUserForMetrics) ? lastUserForMetrics.value.info.agent : final.info.agent,
         )
+        // Hold the existing actor lease until the cut settles. The visible
+        // reply is already streamed. Never turn maintenance into an additional
+        // prompt or replace that reply with the synthetic summary.
+        const settled = final.info
+        const activeModel = lastModelForPrune
+        if (directManagedDriverActive() && managedTurn && turnExecution && resolvedAgentID === "main" &&
+            activeModel && admittedConfig && settled.role === "assistant" &&
+            SessionCompaction.pauseDue(settled, sessionID, activeModel, admittedConfig)) {
+          const committed = yield* Effect.gen(function* () {
+            const parentID = yield* compaction.create({ sessionID, agent: settled.agent, idle:true,
+              model: {providerID: settled.providerID, modelID: settled.modelID},
+              agentID: "main", auto: true })
+            const messages = yield* sessions.messages({sessionID,agentID:"main"})
+            const result = yield* compaction.process({parentID, messages, sessionID, settledAssistantID:settled.id,
+              agentID:"main", auto:true, cfg:admittedConfig, requestContext:{actorExecution:turnExecution}})
+            return result === "continue"
+          }).pipe(Effect.catchCause(cause => Cause.hasInterrupts(cause)
+            ? Effect.failCause(cause) : Effect.succeed(false)))
+          if (committed) return {...final, info:{...settled, metadata:{...settled.metadata, mainContext:undefined}}}
+        }
         return final
       }).pipe(Effect.onExit((exit) => Effect.gen(function* () {
         const postSession=yield* readPostSession(exit)

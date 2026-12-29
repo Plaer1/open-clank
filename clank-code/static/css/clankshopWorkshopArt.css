@@ -1,0 +1,7 @@
+/* The server's retained lifetime tier controls all Workshop installations.
+   The SVG hides every addition until a real account report arrives. */
+.clankshop:not([data-clankshop-preview]):is([data-shop-tier="1"], [data-shop-tier="2"], [data-shop-tier="3"]) .cs-lit-bench,
+.clankshop:not([data-clankshop-preview]):is([data-shop-tier="2"], [data-shop-tier="3"]) .cs-station-console,
+.clankshop:not([data-clankshop-preview])[data-shop-tier="3"] .cs-station-arm {
+  display: inline;
+}

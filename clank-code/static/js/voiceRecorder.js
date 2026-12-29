@@ -108,11 +108,13 @@ function stopBrowserSTT() {
 /**
  * Send audio to server for transcription
  */
-async function transcribeOnServer(audioBlob) {
+export async function transcribeOnServer(audioBlob, { destinationPin, parakeet = false, signal } = {}) {
   const formData = new FormData();
-  formData.append('file', audioBlob, 'audio.webm');
+  formData.append('file', audioBlob, parakeet ? 'audio.pcm' : audioBlob.type === 'audio/wav' ? 'audio.wav' : 'audio.webm');
 
-  const res = await fetch('/api/stt/transcribe', {
+  const res = await fetch(parakeet ? '/api/stt/parakeet/transcribe' : '/api/stt/transcribe', {
+    signal,
+    headers: destinationPin ? { 'X-STT-Destination': destinationPin } : {},
     method: 'POST',
     credentials: 'same-origin',
     body: formData,
@@ -120,7 +122,7 @@ async function transcribeOnServer(audioBlob) {
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({}));
-    throw new Error(err.detail?.message || 'Transcription failed');
+    throw new Error(err.detail?.message || (typeof err.detail === 'string' && err.detail) || 'Transcription failed');
   }
 
   const data = await res.json();

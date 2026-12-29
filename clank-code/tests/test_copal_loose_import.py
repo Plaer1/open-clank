@@ -32,6 +32,20 @@ def call(bridge, operation, **args):
     return bridge._call_sync(operation, {**SCOPE, **args})
 
 
+def make_link(link, target):
+    """Exercise real reparse points on Windows without symlink privileges."""
+    directory = target.is_dir()
+    try:
+        link.symlink_to(target, target_is_directory=directory)
+    except OSError as exc:
+        if os.name != "nt" or exc.winerror != 1314:
+            raise
+        if not directory:
+            pytest.skip("File symlink creation denied (WinError 1314). Junctions require directories.")
+        import _winapi
+        _winapi.CreateJunction(str(target), str(link))
+
+
 def _crash_import(store, archive, phase):
     bridge = LooseCopalBridge(store)
     original = importer._install
@@ -115,7 +129,7 @@ def test_binary_hidden_invalid_formats_and_reserved_documents(tmp_path):
 
 def test_update_preserves_history_and_restore_guards(tmp_path):
     bridge, archive = LooseCopalBridge(tmp_path / "store"), tmp_path / "archive"
-    write(archive,"A.md",note("before"))
+    write(archive,"A.md",note("before") + "\r\n")
     identity = {"A.md":{"id":"restored-id","corpus":"notes","kind":"note"}}
     result = call(bridge,"import_vault",path=str(archive),note_kind="note",restore_ids=identity)
     assert result["restored_identities"] == 1
@@ -126,7 +140,7 @@ def test_update_preserves_history_and_restore_guards(tmp_path):
     assert call(bridge,"get",id="restored-id")["text"] == before["text"]
     changed = call(bridge,"import_vault",path=str(archive),note_kind="note",restore_ids=identity,expected_heads={"restored-id":before["head"]})
     assert changed["entries"][0]["status"] == "updated"
-    history = bridge._history_dir(bridge._vault("alice","home"),before) / (before["head"] + '.json')
+    history = bridge._history_path(bridge._vault("alice", "home"), before, before["head"])
     assert json.loads(history.read_text())["content"] == before["text"]
     with pytest.raises(CopalBridgeError, match="outside"):
         bridge._call_sync("import_vault",{**SCOPE,"owner":"bob","path":str(archive),"note_kind":"note","restore_ids":identity})
@@ -142,11 +156,14 @@ def test_source_preflight_rejects_unsafe_tree_without_canonical_mutation(tmp_pat
     args = {"path":str(archive),"note_kind":"note"}
     if bad == "root-link":
         alias = tmp_path / "alias"
-        alias.symlink_to(archive,target_is_directory=True)
+        make_link(alias, archive)
         args["path"] = str(alias)
-    elif bad == "file-link": (archive / "link").symlink_to(outside)
-    elif bad == "directory-link": (archive / "link").symlink_to(tmp_path,target_is_directory=True)
-    elif bad == "fifo": os.mkfifo(archive / "pipe")
+    elif bad == "file-link": make_link(archive / "link", outside)
+    elif bad == "directory-link": make_link(archive / "link", tmp_path)
+    elif bad == "fifo":
+        if not hasattr(os, "mkfifo"):
+            pytest.skip("This platform lacks os.mkfifo for creating a filesystem FIFO")
+        os.mkfifo(archive / "pipe")
     else: args["planning_path"] = str(outside)
     with pytest.raises((CopalBridgeError,OSError)):
         call(bridge,"import_vault",**args)
@@ -154,7 +171,7 @@ def test_source_preflight_rejects_unsafe_tree_without_canonical_mutation(tmp_pat
     assert outside.read_text() == "must not be read"
 
 
-def test_limits_identity_duplicates_portable_collision_and_destination_symlink(tmp_path,monkeypatch):
+def test_limits_identity_duplicates_and_portable_collision(tmp_path,monkeypatch):
     bridge, archive = LooseCopalBridge(tmp_path / "store"), tmp_path / "archive"
     write(archive,"A.md",note())
     write(archive,"B.md",note())
@@ -170,11 +187,16 @@ def test_limits_identity_duplicates_portable_collision_and_destination_symlink(t
     with pytest.raises(CopalBridgeError,match="portable"):
         call(bridge,"import_vault",path=str(archive),note_kind="wiki")
     assert not bridge._vault("alice","home").exists()
+
+
+def test_destination_directory_link_rejected(tmp_path):
+    bridge, archive = LooseCopalBridge(tmp_path / "store"), tmp_path / "archive"
+    write(archive, "A.md", note())
     parent = bridge._vault("alice","home").parent
     parent.mkdir(parents=True)
     outside = tmp_path / "outside"
     outside.mkdir()
-    bridge._vault("alice","home").symlink_to(outside,target_is_directory=True)
+    make_link(bridge._vault("alice","home"), outside)
     with pytest.raises(CopalBridgeError,match='unsafe'):
         call(bridge,"import_vault",path=str(archive),note_kind="note")
     assert not list(outside.iterdir())
@@ -430,7 +452,7 @@ def test_other_process_reader_cannot_observe_partially_published_batch(tmp_path)
             if process.pid is not None and process.is_alive(): process.terminate();process.join(5)
 
 
-def test_source_swap_and_changed_preimage_fail_before_publication(tmp_path,monkeypatch):
+def test_changed_preimage_fails_before_publication(tmp_path,monkeypatch):
     bridge,archive = LooseCopalBridge(tmp_path/'store'),tmp_path/'archive'
     before = call(bridge,'create',name='A.md',kind='note',content=note('before'))['doc']
     write(archive,'A.md',note('after'))
@@ -444,17 +466,32 @@ def test_source_swap_and_changed_preimage_fail_before_publication(tmp_path,monke
         call(bridge,'import_vault',path=str(archive),note_kind='note')
     assert (bridge._vault('alice','home')/'A.md').read_text() == note('external independent edit')
     assert not (bridge.data_dir/importer.JOURNAL).exists()
-    monkeypatch.setattr(importer,'_copy',original)
+
+
+@pytest.mark.parametrize("directory", [False, True], ids=["file", "directory"])
+def test_source_swap_fails_before_publication(tmp_path, monkeypatch, directory):
+    bridge, archive = LooseCopalBridge(tmp_path / "store"), tmp_path / "archive"
+    write(archive, "nested/A.md", note("after"))
     original_collect = importer._collect
-    outside = write(tmp_path,'outside','private outside')
+    outside = write(tmp_path, "outside/A.md", "private outside")
+    link = tmp_path / "link"
+    make_link(link, outside.parent if directory else outside)
+
     def swapped(root):
         result = original_collect(root)
-        (root/'A.md').unlink();(root/'A.md').symlink_to(outside)
+        source = root / ("nested" if directory else "nested/A.md")
+        source.rename(tmp_path / "original")
+        link.rename(source)
         return result
     monkeypatch.setattr(importer,'_collect',swapped)
-    with pytest.raises(CopalBridgeError,match='rolled back'):
+    expected = "rolled back"
+    if os.name == "nt":
+        expected = "unsafe import directory" if directory else "regular files"
+    with pytest.raises(CopalBridgeError, match=expected):
         call(bridge,'import_vault',path=str(archive),note_kind='note')
     assert outside.read_text() == 'private outside'
+    assert not (bridge._vault("alice", "home") / "nested/A.md").exists()
+    assert not (bridge.data_dir / importer.JOURNAL).exists()
 
 
 def test_updated_binary_assets_keep_history_and_repeat_unchanged(tmp_path):
@@ -464,7 +501,8 @@ def test_updated_binary_assets_keep_history_and_repeat_unchanged(tmp_path):
     record = next(iter(bridge._load(bridge._vault('alice','home'))['documents'].values()))
     write(archive,'image.bin',b'\x00after')
     assert call(bridge,'import_vault',path=str(archive))['assets'] == 1
-    history = bridge._vault('alice','home')/'.copal/history'/record['id']/(record['head']+'.bin')
+    filename = record['head'].replace(':', '-') if os.name == 'nt' else record['head']
+    history = bridge._vault('alice','home')/'.copal/history'/record['id']/(filename+'.bin')
     assert history.read_bytes() == b'\x00before'
     assert call(bridge,'import_vault',path=str(archive))['unchanged'] == 1
 

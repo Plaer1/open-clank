@@ -362,11 +362,14 @@ function isUiContext(astPath, file) {
   }
   // The status panel builds its DOM with local helpers. Only the label
   // argument is UI copy; adjacent arguments hold tags, classes and callbacks.
-  if (path.basename(file) === 'chatWorkspacePanel.js') {
+  const helperFile = path.basename(file);
+  if (helperFile === 'chatWorkspacePanel.js' || helperFile === 'learningDock.js') {
     const call = astPath.findParent(p => p.isCallExpression() || p.isNewExpression());
     if (call) {
       const name = memberName(call.node.callee);
-      const slot = { node: 1, section: 0, action: 0, headingCount: 1, Error: 0 }[name];
+      const slot = helperFile === 'learningDock.js'
+        ? { el: 2, section: 1, button: 1, field: 1, select: 1, toggle: 1 }[name]
+        : { node: 1, section: 0, action: 0, headingCount: 1, Error: 0 }[name];
       const label = call.get('arguments')[slot];
       if (label && (label === astPath || astPath.findParent(p => p === label) && label.isConditionalExpression())) return true;
     }

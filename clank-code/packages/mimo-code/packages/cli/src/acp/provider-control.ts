@@ -8,6 +8,7 @@ import { ProviderID } from "@/provider/schema"
 import type { OpenClankManagedProtocol } from "./openclank-protocol"
 import { parseClaudeCatalog, parseCodexCatalog, parseCopilotCatalog, parseGenericCatalog, parseGrokCatalog, type ParsedDiscovery } from "./provider-discovery"
 import { ClaudeOAuthError, claudeDiscoveryRequest, refreshClaudeCredential } from "@/plugin/claude"
+import { deepgramBase, openAITranscriptionModels } from "../provider/managed-transcription"
 import { resolveManagedCapabilities, type CapabilityModel } from "./provider-capabilities"
 import { resolveMimoEndpoint, type MimoBillingLane } from "@/provider/mimo-endpoint-policy"
 import { openCodeProtocol } from "@/provider/opencode-protocol"
@@ -70,6 +71,10 @@ const FAMILY_DEFINITIONS: readonly FamilyDefinition[] = [
   MESHY_JOB_FAMILY,
   VOIDLESS_JOB_FAMILY,
   TRIPO_JOB_FAMILY,
+  {
+    id: "deepgram", displayName: "Deepgram", adapters: ["deepgram-listen"], kinds: ["official"],
+    billingLanes: ["metered_api"], apiKey: true, keyless: false, defaultURL: deepgramBase,
+  },
   {
     id: "openai",
     displayName: "OpenAI",
@@ -580,6 +585,12 @@ function frozenModelRoutes(familyID: string, provider: ModelsDev.Provider | unde
       if (!models.some((model) => model.id === modelID)) models.push({ id: modelID, name: modelID, modalities: { input: ["text"], output: ["text"] } } as ModelsDev.Model)
     }
   }
+  if (familyID === "openai" && billingLane === "metered_api") {
+    for (const id of openAITranscriptionModels) {
+      if (!models.some(model => model.id === id)) models.push({ id, name: id,
+        modalities: { input: ["audio"], output: ["text"] } } as ModelsDev.Model)
+    }
+  }
   if (!models.length) return []
   return models
     .filter((model) => {
@@ -607,7 +618,9 @@ function frozenModelRoutes(familyID: string, provider: ModelsDev.Provider | unde
       },
       provenance: {
         authority: "managed-engine" as const,
-          catalog: familyID === "xiaomi" && ["mimo-v2.6-flash", "mimo-v2.6-pro"].includes(model.id)
+          catalog: familyID === "openai" && openAITranscriptionModels.includes(model.id)
+            ? "openai-transcription-v1"
+            : familyID === "xiaomi" && ["mimo-v2.6-flash", "mimo-v2.6-pro"].includes(model.id)
             ? "xiaomi-official-v2.6-overlay"
             : "models.dev-snapshot",
         familyID,
@@ -1035,6 +1048,15 @@ function validateConnectionWithFamilies(value: unknown, families: ReadonlyMap<st
   const requestedURL = input.url === "" ? undefined : input.url
   const defaultURL = familyID === "xiaomi" && billingLane === "subscription" ? undefined : family.defaultURL
   const url = normalizedURL(requestedURL ?? defaultURL, kind, isLocalExecutor)
+  if (familyID === "deepgram") {
+    if (url !== deepgramBase || Object.keys(settings).length) throw new ProviderControlError("Invalid Deepgram endpoint")
+    const modelRoutes: ProviderModelRoute[] = [{
+      modelID: "nova-3", displayName: "Nova-3", operations: ["audio.transcribe"],
+      capabilities: { artifacts: true, modalities: { input: ["audio"], output: ["text"] } },
+      provenance: { authority: "managed-engine", catalog: "deepgram-listen-v1", familyID },
+    }]
+    return { familyID, adapterID, kind, billingLane, normalizedURL: url, settings, credentialRequired: true, modelRoutes }
+  }
   if (familyID === "tripo") {
     if (url !== "https://openapi.tripo3d.ai" || Object.keys(settings).some((key) => key !== "interface") ||
         (settings.interface !== undefined && settings.interface !== "tripo-text3d-v1"))
@@ -1597,7 +1619,9 @@ export class ControlPlane {
           billingLanes: [...family.billingLanes],
           ...(family.endpointPolicy ? { endpointPolicies: { ...family.endpointPolicy } } : {}),
           authMethods,
-          modelCount: Object.keys(modelCatalog[family.id]?.models ?? {}).length,
+          modelCount: family.id === "deepgram" ? 1 : family.id === "openai"
+            ? new Set([...Object.keys(modelCatalog.openai?.models ?? {}), ...openAITranscriptionModels]).size
+            : Object.keys(modelCatalog[family.id]?.models ?? {}).length,
         }
       }),
     }

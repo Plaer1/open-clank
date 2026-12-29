@@ -5,6 +5,9 @@ def test_agent_settings_defaults_and_dynamic_effective_values():
     value = effective_agent_settings({}, context_window=100000, max_output=16000)
     assert value["compaction"]["preserve_recent_tokens"] == 8000
     assert value["compaction"]["reserved"] is None
+    assert value["compaction"]["responses_output_floor"] is False
+    enabled = {"compaction": {"responses_output_floor": True}}
+    assert validate_agent_settings(enabled) == enabled
     assert value["checkpoint"]["reserved"] == 13000
     assert value["dream"] == {"auto": False, "interval_days": 7}
     assert value["distill"] == {"auto": False, "interval_days": 30}

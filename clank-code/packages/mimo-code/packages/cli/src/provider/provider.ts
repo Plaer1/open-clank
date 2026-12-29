@@ -5,6 +5,7 @@ import { ANTHROPIC_WORKSPACE_HEADER, anthropicApiWorkspace } from "./anthropic-w
 import anthropicPackage from "@ai-sdk/anthropic/package.json"
 import openaiPackage from "@ai-sdk/openai/package.json"
 import compatiblePackage from "@ai-sdk/openai-compatible/package.json"
+import { deepgramBase, openAITranscriptionModels, transcriptionSDK } from "./managed-transcription"
 import { HostModelTransport } from "./host-transport"
 import z from "zod"
 import os from "os"
@@ -350,6 +351,7 @@ type BundledSDK = {
 }
 
 const MANAGED_ADAPTER_FAMILIES: Record<string, readonly string[]> = {
+  "deepgram-listen": ["deepgram"],
   "opencode-native": ["opencode-console", "opencode-go"],
   "anthropic-messages": ["anthropic"],
   "openai-responses": ["openai", "openai-compatible"],
@@ -472,6 +474,8 @@ export function managedAdapterPackage(metadata: Pick<ManagedAdapterMetadata, "fa
     return modelsDevPackage
   }
   switch (metadata.adapterID) {
+    case "deepgram-listen":
+      return "@openclank/deepgram"
     case "opencode-native":
       if (!metadata.apiPackage || !["@ai-sdk/openai", "@ai-sdk/anthropic", "@ai-sdk/openai-compatible", "@ai-sdk/google"].includes(metadata.apiPackage)) {
         throw new Error("Managed OpenCode model route uses an unsupported SDK package")
@@ -1016,6 +1020,13 @@ export function applyManagedAdapterOptions(
     }
   }
 
+  if (metadata.adapterID === "deepgram-listen") {
+    if (metadata.familyID !== "deepgram" || metadata.billingLane !== "metered_api" ||
+        credential?.type !== "api" || !scope?.credentialRequired || scope.connectionID !== metadata.connectionID ||
+        scope.credential?.type !== "api" || scope.credential.key !== credential.key)
+      throw new Error("Deepgram requires the matching leased API credential")
+    assertManagedBaseURL(options, deepgramBase, "Deepgram")
+  }
   if (metadata.adapterID === "google-vertex") {
     // createVertex resolves ADC/project state outside the leased API credential.
     // A service-account credential schema/adapter is required before this path
@@ -1222,6 +1233,10 @@ export function selectManagedLanguageModel(
 }
 
 const BUNDLED_PROVIDERS: Record<string, () => Promise<(opts: any) => BundledSDK>> = {
+  "@openclank/deepgram": async () => (options) => {
+    if (!managedProviderMode) throw new Error("Deepgram needs a managed provider connection")
+    return transcriptionSDK("deepgram", options.baseURL, options.apiKey, options.fetch)
+  },
   "@ai-sdk/amazon-bedrock": () => import("@ai-sdk/amazon-bedrock").then((m) => m.createAmazonBedrock),
   "@ai-sdk/anthropic": () => import("@ai-sdk/anthropic").then((m) => m.createAnthropic),
   "@ai-sdk/azure": () => import("@ai-sdk/azure").then((m) => m.createAzure),
@@ -2916,6 +2931,15 @@ const layer: Layer.Layer<
           return wrapSSE(bounded, chunkTimeout, chunkAbortCtl)
         }
 
+        if (metadata?.familyID === "openai-compatible" && openAITranscriptionModels.includes(model.api.id)) {
+          if (!baseURL || !account ||
+              (account.credentialRequired && account.credential?.type !== "api")) {
+            throw new Error("Invalid managed transcription binding")
+          }
+          const sdk: BundledSDK = transcriptionSDK("openai-compatible", baseURL,
+            account.credential?.type === "api" ? account.credential.key : undefined, options["fetch"])
+          return sdk as SDK
+        }
         const bundledLoader = BUNDLED_PROVIDERS[model.api.npm]
         if (bundledLoader) {
           log.info("using bundled provider", {

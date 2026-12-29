@@ -51,6 +51,7 @@ from src.tool_policy import (
     BROWSER_TOOL_NAMES,
     WEB_TOOL_NAMES,
     build_effective_tool_policy,
+    is_web_search_explicitly_denied,
     normalize_turn_policy_snapshot,
     resolve_turn_policy,
     web_search_enabled_for_turn,
@@ -71,6 +72,13 @@ logger = logging.getLogger(__name__)
 
 # Track active streams for partial-save safety net
 _active_streams: Dict[str, dict] = {}
+
+
+def _research_allowed_for_turn(allow_web_search, privileges, policy):
+    return (not is_web_search_explicitly_denied(allow_web_search)
+            and privileges.get("can_use_research") is True
+            and not policy.blocks("trigger_research")
+            and not policy.blocks("manage_research"))
 
 
 def _require_detached_admission() -> None:
@@ -1592,7 +1600,7 @@ def setup_chat_routes(
         # JSON body as fallback so callers who send {"allow_bash": true}
         # actually get bash enabled.
         allow_bash = form_data.get("allow_bash") or (body or {}).get("allow_bash")
-        allow_web_search = form_data.get("allow_web_search") or (body or {}).get("allow_web_search")
+        allow_web_search = form_data.get("allow_web_search", (body or {}).get("allow_web_search"))
         use_rag = form_data.get("use_rag")
         search_context = form_data.get("search_context")  # pre-fetched web search results (compare mode)
         raw_model_options = form_data.get("model_options")
@@ -2064,6 +2072,8 @@ def setup_chat_routes(
                 logger.warning("host origin admission unavailable")
         # Build disabled-tools set from frontend toggles + user privileges
         disabled_tools = set()
+        if is_web_search_explicitly_denied(allow_web_search):
+            disabled_tools.update({"trigger_research", "manage_research"})
         # The shared resolver applies the frozen request toggles after all
         # live authority denies have been assembled below.
         _explicit_web_intent = _explicit_web_intent or bool(_tool_intent and _tool_intent.category == "web")
@@ -2145,14 +2155,9 @@ def setup_chat_routes(
             allowed_tools = []
             tool_policy = replace(tool_policy, block_all_tool_calls=True, disable_mcp=True, mode="guide_only")
         disabled_tools = tool_policy.all_disabled_names()
-        research_blocked_by_policy = bool(
-            tool_policy.blocks("trigger_research")
-            or tool_policy.blocks("manage_research")
-        )
         effective_do_research = bool(
-            do_research and _privs.get("can_use_research") is True
-            and policy_resolution.research_requested
-            and not research_blocked_by_policy
+            do_research and policy_resolution.research_requested
+            and _research_allowed_for_turn(allow_web_search, _privs, tool_policy)
         )
 
         # The composer enables web access by default. Only a requested lookup
@@ -2551,13 +2556,15 @@ def setup_chat_routes(
             accepts_pdf = (media_route.adapter_id in {"anthropic-messages", "openai-responses"}
                            and "pdf" in model_inputs)
             native_document_mode = "original-pdf" if accepts_pdf else "text"
+        from src.context_compactor import settle_idle_compaction
+        await settle_idle_compaction(sess)
         ctx = await build_chat_context(
             sess, request, chat_handler, chat_processor,
             message=message,
             session_id=session,
             preset_id=preset_id,
             att_ids=att_ids,
-            use_web=use_web,
+            use_web=use_web if _search_enabled else False,
             use_rag=use_rag,
             time_filter=time_filter,
             incognito=incognito,
@@ -2795,6 +2802,19 @@ def setup_chat_routes(
                     _active_streams.pop(session, None)
                     return
 
+            # Consume side evidence after compaction and research-only returns.
+            if (root_operation_id and not (incognito or compare_mode or buddy_help or no_memory
+                    or effective_do_research or image_generation_session or review_active)
+                    and schedule is None and _connector_guard is None and _channel_guard is None and _tui_guard is None):
+                from src.openclank.side_chat import foreground_updates
+                changes = foreground_updates(request, sess, ctx.user)
+                from src.openclank.learning_context import foreground_snapshot
+                snapshot = foreground_snapshot(request, sess, ctx.user)
+                if snapshot:
+                    changes.append(snapshot)
+                if changes:
+                    ctx.messages[-1:-1] = changes
+                    ctx.foreground_context.extend(item["content"] for item in changes)
             messages = list(_ensure_current_request_is_latest_user(ctx.messages, message))
             foreground_context = list(ctx.foreground_context) if _native_plain_run else None
             foreground_files = []
@@ -3572,6 +3592,12 @@ def setup_chat_routes(
                                         and not _metrics_to_save.get("stopped") and not _metrics_to_save.get("error") else {}),
                                 )
                                 _terminal_saved = bool(_saved_id)
+                                if (_terminal_saved and model_target.transport != "acp" and not incognito
+                                        and not compare_mode and not _metrics_to_save.get("stopped")
+                                        and not _metrics_to_save.get("error") and schedule is None
+                                        and not any((_channel_guard, _connector_guard, _tui_guard))):
+                                    from src.context_compactor import start_idle_compaction
+                                    start_idle_compaction(sess, _user)
                                 _user_body_candidate = None
                                 if (_saved_id or temporary_review is not None) and review_turn and not _metrics_to_save.get("stopped"):
                                     try:

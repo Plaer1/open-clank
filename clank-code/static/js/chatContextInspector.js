@@ -48,7 +48,7 @@ export function mountChatContextInspector(container, getChatID) {
           section.append(label);
           const info = document.createElement('p');
           const window = frame.model.window;
-          info.textContent = `${frame.stage === 'model_view_dispatch_observed' ? 'Image request handed to transport · provider delivery unknown' : 'Pre-dispatch source list; delivery evidence is separate'} · ${frame.model.providerID}/${frame.model.modelID} · usable window ${window.hard === 0 ? 'unknown' : window.usable} · token count unavailable · source mapping unknown`;
+          info.textContent = `${frame.stage === 'model_view_dispatch_observed' ? 'Image request handed to transport · provider delivery unknown' : 'Pre-dispatch source list; delivery evidence is separate'} · ${frame.model.providerID}/${frame.model.modelID} · model limit ${window.hard || 'unknown'} · working budget ${window.effective || 'unknown'} · compaction threshold ${window.usable || 'unknown'} · token count unavailable · source mapping unknown`;
           section.append(info);
           const identity = document.createElement('p');
           identity.textContent = `Session ${frame.identity.sessionID}${frame.identity.actorID ? ` · actor ${frame.identity.actorID}` : ''}${frame.identity.executionRevision != null ? ` · execution ${frame.identity.executionRevision}` : ''}${frame.identity.rootOperationID ? ` · operation ${frame.identity.rootOperationID}` : ''}${frame.identity.innerTurnID ? ` · turn ${frame.identity.innerTurnID}` : ''}`;

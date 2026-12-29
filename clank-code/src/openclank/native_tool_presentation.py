@@ -71,3 +71,53 @@ def describe_native_host_result(tool: str, output: str) -> tuple[int | None, str
     if (type(code) is int and code != 0) or result.get("error"):
         return 1, "The tool reported an error."
     return 0, ""
+
+
+def _unambiguous_object(pairs):
+    parsed = dict(pairs)
+    if len(parsed) != len(pairs):
+        raise ValueError("Duplicate question fields")
+    return parsed
+
+
+def decode_question_list(value):
+    """Only repair an encoded list in the native question schema. Never tool calls."""
+    if not isinstance(value, str):
+        return value
+    if len(value) > 65536:
+        raise ValueError("Encoded question too long")
+    decoded = json.loads(value, object_pairs_hook=_unambiguous_object)
+    if not isinstance(decoded, list):
+        raise ValueError("Expected a question list")
+    for prompt in decoded:
+        if (not isinstance(prompt, dict) or set(prompt) - {"header", "question", "options", "multiple", "custom"}
+                or not isinstance(prompt.get("question"), str)
+                or any(type(prompt.get(flag, False)) is not bool for flag in ("custom", "multiple"))
+                or not isinstance(prompt.get("header", ""), str)):
+            raise ValueError("Ambiguous question schema")
+    return decoded
+
+
+def question_fields(raw):
+    if not isinstance(raw, str) and isinstance(raw, list) and all(
+            isinstance(prompt, dict) and not isinstance(prompt.get("options"), str) for prompt in raw):
+        return raw  # Ordinary typed prompts keep their existing schema and extension fields.
+    prompts = decode_question_list(raw)
+    if not isinstance(prompts, list):
+        raise ValueError("Expected a question list")
+    result = []
+    for prompt in prompts:
+        if not isinstance(prompt, dict):
+            raise ValueError("Expected a question object")
+        options = prompt.get("options", [])
+        if isinstance(options, str):
+            if (len(options) > 65536 or set(prompt) - {"header", "question", "options", "multiple", "custom"}):
+                raise ValueError("Unexpected encoded option fields")
+            options = json.loads(options, object_pairs_hook=_unambiguous_object)
+            prompt = dict(prompt, options=options)
+        if not isinstance(options, list) or any(not isinstance(item, dict)
+                or set(item) - {"label", "description"} or not isinstance(item.get("label"), str)
+                or not isinstance(item.get("description", ""), str) for item in options):
+            raise ValueError("Invalid option")
+        result.append(prompt)
+    return result

@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v390-outer-export';
+const CACHE_NAME = 'open-clank-v391-clankshop-learning';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync
@@ -136,9 +136,18 @@ const PRECACHE = [
   '/static/css/chatTurnRail.css',
   '/static/css/chatWorkspacePanel.css',
   '/static/css/clankshop.css',
+  '/static/css/clankshopDen.css',
+  '/static/css/clankshopDrift.css',
+  '/static/css/clankshopIdle.css',
+  '/static/css/clankshopRollup.css',
+  '/static/css/clankshopWorkshop.css',
+  '/static/css/clankshopWorkshopArt.css',
   '/static/css/comic-clank.css',
+  '/static/css/desktopWidgets.css',
   '/static/css/editorRichComments.css',
   '/static/css/liveInstanceBadge.css',
+  '/static/css/orbAudio.css',
+  '/static/css/orbVisuals.css',
   '/static/css/taskWorkload.css',
   '/static/js/a11y.js',
   '/static/js/achievementClient.js',
@@ -147,6 +156,9 @@ const PRECACHE = [
   '/static/js/agentRunInspector.js',
   '/static/js/annotator.js',
   '/static/js/annotatorTargets.js',
+  '/static/js/answerDictation.js',
+  '/static/js/answerMedia.js',
+  '/static/js/answerNotation.js',
   '/static/js/appletRoutes.js',
   '/static/js/assistant.js',
   '/static/js/browser/connectionPanel.js',
@@ -191,6 +203,21 @@ const PRECACHE = [
   '/static/js/copal.js',
   '/static/js/copal/accountScope.js',
   '/static/js/copal/bases.js',
+  '/static/js/copal/clankshop.js',
+  '/static/js/copal/clankshopArt.js',
+  '/static/js/copal/clankshopAudio.js',
+  '/static/js/copal/clankshopDen.js',
+  '/static/js/copal/clankshopDrift.js',
+  '/static/js/copal/clankshopHelp.js',
+  '/static/js/copal/clankshopHistory.js',
+  '/static/js/copal/clankshopIdle.js',
+  '/static/js/copal/clankshopIdleModel.js',
+  '/static/js/copal/clankshopModel.js',
+  '/static/js/copal/clankshopModes.js',
+  '/static/js/copal/clankshopRollup.js',
+  '/static/js/copal/clankshopScenes.js',
+  '/static/js/copal/clankshopViews.js',
+  '/static/js/copal/clankshopWorkshop.js',
   '/static/js/copal/codeActivityModel.js',
   '/static/js/copal/codeGraphModel.js',
   '/static/js/copal/codeIndexObserver.js',
@@ -203,6 +230,10 @@ const PRECACHE = [
   '/static/js/copal/documentNeighbors.js',
   '/static/js/copal/documentSave.js',
   '/static/js/copal/documentSources.js',
+  '/static/js/copal/driftHarmony.js',
+  '/static/js/copal/driftScore.js',
+  '/static/js/copal/driftTimeline.js',
+  '/static/js/copal/driftTransport.js',
   '/static/js/copal/editorDock.js',
   '/static/js/copal/editorFilesBrowser.js',
   '/static/js/copal/editorFilesTabs.js',
@@ -210,11 +241,13 @@ const PRECACHE = [
   '/static/js/copal/graphModel.js',
   '/static/js/copal/graphSettings.js',
   '/static/js/copal/graphSurface.js',
+  '/static/js/copal/idleScore.js',
   '/static/js/copal/inputContext.js',
   '/static/js/copal/journalDocuments.js',
-  '/static/js/copal/journalTreeOrder.js',
   '/static/js/copal/journalSurface.js',
+  '/static/js/copal/journalTreeOrder.js',
   '/static/js/copal/launcher.js',
+  '/static/js/copal/learningExtensions.js',
   '/static/js/copal/markdownRenderer.js',
   '/static/js/copal/markdownResources.js',
   '/static/js/copal/navigation.js',
@@ -222,20 +255,14 @@ const PRECACHE = [
   '/static/js/copal/notesCloseTransactions.js',
   '/static/js/copal/notesDocumentBuffers.js',
   '/static/js/copal/notesFeature.js',
-  '/static/js/copal/orbImageDrop.js',
-  '/static/js/editor/audioPlayer.js',
-  '/static/js/editor/photoCraft.js',
-  '/static/js/copal/orbVisuals.js',
-  '/static/js/navigationDrawer.js',
-  '/static/css/orbAudio.css',
-  '/static/css/orbVisuals.css',
-  '/static/js/copal/topics.css',
   '/static/js/copal/notesMedia.js',
   '/static/js/copal/notesModel.js',
   '/static/js/copal/notesResourceNavigation.js',
   '/static/js/copal/notesSaveTransactions.js',
   '/static/js/copal/notesTabSelection.js',
   '/static/js/copal/notesWorkspace.js',
+  '/static/js/copal/orbImageDrop.js',
+  '/static/js/copal/orbVisuals.js',
   '/static/js/copal/overlays.js',
   '/static/js/copal/panelPosition.js',
   '/static/js/copal/resourceDestinations.js',
@@ -254,13 +281,17 @@ const PRECACHE = [
   '/static/js/copal/tableModel.js',
   '/static/js/copal/tableTypes.js',
   '/static/js/copal/templateModel.js',
+  '/static/js/copal/topics.css',
   '/static/js/copal/wikiAuthoring.js',
   '/static/js/copal/wikiGenerate.js',
   '/static/js/copal/wikiWorkspace.js',
   '/static/js/copal/windows.js',
+  '/static/js/copal/workshopScore.js',
+  '/static/js/desktopWidgets.js',
   '/static/js/dialogPrimitives.js',
   '/static/js/documentLibrary.js',
   '/static/js/editor/attachmentEditBridge.js',
+  '/static/js/editor/audioPlayer.js',
   '/static/js/editor/clipboard-and-drop.js',
   '/static/js/editor/entryModel.js',
   '/static/js/editor/explorerLayout.js',
@@ -271,6 +302,7 @@ const PRECACHE = [
   '/static/js/editor/imagePersistence.js',
   '/static/js/editor/imageSession.js',
   '/static/js/editor/languageRegistry.js',
+  '/static/js/editor/photoCraft.js',
   '/static/js/editor/previewModel.js',
   '/static/js/editor/slideModel.js',
   '/static/js/editor/state.js',
@@ -333,18 +365,23 @@ const PRECACHE = [
   '/static/js/graphics/scene-state.js',
   '/static/js/graphics/starfield.js',
   '/static/js/graphics/surfaceBudget.js',
+  '/static/js/guidedReview.js',
   '/static/js/harnessModelSettings.js',
   '/static/js/historyChangeSets.js',
   '/static/js/historyFolderModel.js',
   '/static/js/historySettings.js',
   '/static/js/historyView.js',
+  '/static/js/humanActivity.js',
+  '/static/js/installerUpdate.js',
   '/static/js/interactionFeel.js',
   '/static/js/interactiveBuddy.js',
-  '/static/js/desktopWidgets.js?v=buddy2',
-  '/static/css/desktopWidgets.css?v=buddy2',
   '/static/js/knowledgeSnapshot.js',
   '/static/js/knowledgeSnapshotBundle.js',
   '/static/js/langIcons.js',
+  '/static/js/learningArtifacts.js',
+  '/static/js/learningDemo.js',
+  '/static/js/learningDock.js',
+  '/static/js/learningRoles.js',
   '/static/js/liveInstanceBadge.js',
   '/static/js/loggingSettings.js',
   '/static/js/markdown/tableRow.js',
@@ -372,6 +409,7 @@ const PRECACHE = [
   '/static/js/nativeSettingsReference.js',
   '/static/js/nativeSettingsReferenceUI.js',
   '/static/js/nativeSurfaceCatalog.js',
+  '/static/js/navigationDrawer.js',
   '/static/js/operationExplanation.js',
   '/static/js/planFeedback.js',
   '/static/js/platform.js',
@@ -385,6 +423,7 @@ const PRECACHE = [
   '/static/js/serverFollowups.js',
   '/static/js/sharedTextStream.js',
   '/static/js/showInFiles.js',
+  '/static/js/sideChat.js',
   '/static/js/signature.js',
   '/static/js/skeletonKey.js',
   '/static/js/skillMarketplace.js',
@@ -396,6 +435,7 @@ const PRECACHE = [
   '/static/js/storageKeys.js',
   '/static/js/streamingRenderer.js',
   '/static/js/streamingSegmenter.js',
+  '/static/js/taskNotices.js',
   '/static/js/taskWorkload.js',
   '/static/js/theme/deliverableAppearance.js',
   '/static/js/theme/tokens.js',
@@ -422,11 +462,14 @@ const PRECACHE = [
   '/static/js/welcomeOutline.js',
   '/static/js/windowDrag.js',
   '/static/js/windowResize.js',
+  '/static/js/workAttention.js',
   '/static/js/workbenchCommands.js',
   '/static/js/workbenchMenu.css',
   '/static/js/workbenchMenu.js',
   '/static/js/workerChat.js',
   '/static/js/workflowHomework.js',
+  '/static/js/workflowLimits.js',
+  '/static/js/workflowResume.js',
   '/static/js/workspace.js',
 ];
 
@@ -456,7 +499,8 @@ self.addEventListener('install', (e) => {
 
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then(keys => Promise.all(keys.map(async key => {
-    if (key !== CACHE_NAME) return caches.delete(key);
+    // Other applications on this origin can own independent caches.
+    if (key !== CACHE_NAME) return /^open-clank-v\d+(?:-|$)/.test(key) && caches.delete(key);
     const cache = await caches.open(key);
     // Purge shells/private resources even if they were placed in this cache
     // by an older worker or a partially completed installation.
@@ -487,7 +531,7 @@ self.addEventListener('fetch', (e) => {
     }
     return response;
   }).catch(async () => {
-    const cached = await caches.match(e.request);
+    const cached = await caches.match(e.request, { cacheName: CACHE_NAME });
     return safeAssetResponse(cached) ? cached : Response.error();
   }));
 });

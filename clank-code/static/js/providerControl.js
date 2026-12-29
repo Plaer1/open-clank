@@ -1751,6 +1751,7 @@ function renderCreateConnection() {
         currentPromptMethodId = '';
         currentPromptSignature = '';
         url.value = selected.id === 'ollama' ? 'http://localhost:11434' : '';
+        if (selected.id === 'deepgram') url.value = 'https://api.deepgram.com';
         if (selected.id === 'comfyui') url.value = 'http://127.0.0.1:8188';
         if (selected.id === 'voidless') url.value = 'https://api.voidless.dev';
         if (selected.id === 'kimi-code-plan-cn') url.value = 'https://api.kimi.com/coding/v1';

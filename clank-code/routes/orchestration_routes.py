@@ -3034,17 +3034,17 @@ def setup_orchestration_routes(session_manager, *, owner_verifier=None, option_r
                             result=project_companion(scope,projected,connection='connected',questions=questions,achievement_ids=achievements)
                             # Archive owns the ordered, bounded body-free activity; preserve the live binding fence.
                             from services.logging.projection import clankshop_logging_projection
+                            actor_runs=tuple((a['sourceRef']['sessionId'],a['sourceRef']['nativeId'],a['sourceRef']['executionRevision']) for a in projected['sources']['native_actor']['items'])
                             try:
                                 activity=await asyncio.to_thread(clankshop_logging_projection().clankshop_activity,
                                     account,host_chat_id,workspace_id,binding.engine_session_id,binding.map_revision,
-                                    binding.binding_revision,holder,generation,activity_cursor,deadline=time.monotonic()+1)
+                                    binding.binding_revision,holder,generation,activity_cursor,actor_runs=actor_runs,deadline=time.monotonic()+1)
                             except Exception:
                                 activity={'state':'unavailable','reason':'archive_read_unavailable','items':[],'cursor':None}
                             if not current(): raise ValueError('scope changed')
                             result['activity']=activity
                             from services.logging.projection import clankshop_usage
                             try:
-                                actor_runs=tuple((a['sourceRef']['sessionId'],a['sourceRef']['nativeId'],a['sourceRef']['executionRevision']) for a in projected['sources']['native_actor']['items'])
                                 result['usage']=await asyncio.to_thread(clankshop_usage,owner,account,host_chat_id,workspace_id,binding.engine_session_id,holder,actor_runs)
                             except Exception:
                                 result['usage']={'state':'unavailable','reason':'stats_read_unavailable','items':[]}

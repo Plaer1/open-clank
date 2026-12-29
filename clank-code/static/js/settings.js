@@ -12,6 +12,7 @@ import { makeWindowDraggable } from './windowDrag.js';
 import { clearDockSide } from './modalSnap.js';
 import { sortModelIds } from './modelSort.js';
 import { providerLogo } from './providers.js';
+import { mountLearningRoles } from './learningRoles.js';
 import { catalogEntries } from './modelCatalog.js';
 import { isAltGrEvent } from './platform.js';
 import { bindMenuDismiss, registerMenuDismiss } from './escMenuStack.js';
@@ -102,7 +103,7 @@ function safeRasterDataUrl(raw) {
 const SETTINGS_OWNERSHIP = Object.freeze({
   devices: { label: 'Devices', icon: 'computer', group: 'workspace', links: [['Pair a device', 'device-pair']], scope: 'per-user', api: '/api/devices/list', consumer: 'Gribble pairing, browser access and Android alarms' },
   services: { label: 'Provider/Model Management', icon: 'add', group: 'models', links: [['Connected models', 'settings-connected-models'], ['Web search', 'settings-web-search']], scope: 'per-user', api: '/api/v1/providers', consumer: 'provider connections, model routing and web search' },
-  ai: { label: 'AI Defaults', icon: 'sliders', group: 'models', links: [['Chat model', 'set-defaultModelSelect'], ['Assistant name', 'default-persona-name'], ['Vibe Check', 'vibe-check-preferences']], scope: 'per-user', api: '/api/auth/settings', consumer: 'new sessions and auxiliary model dispatch' },
+  ai: { label: 'AI Defaults', icon: 'sliders', group: 'models', links: [['Chat model', 'set-defaultModelSelect'], ['Assistant name', 'default-persona-name'], ['Vibe Check', 'vibe-check-preferences'], ['Learning roles', 'learning-role-preferences']], scope: 'per-user', api: '/api/auth/settings', consumer: 'new sessions and auxiliary model dispatch' },
   'file-access': { label: 'Permissions', icon: 'shield', group: 'models', links: [['Agent review', 'settings-permission-review'], ['Operation approvals and resets', 'odysseus-permission-resets'], ['Desktop permissions', 'settings-desktop-permissions']], scope: 'shared-policy', api: '/api/file-policy/state + /api/file-policy/locations + /api/file-policy/people', consumer: 'Locations, People access, and separate agent approvals' },
   hexes: { label: 'Hexes', icon: 'hex', group: 'models', links: [['Workspace Hex review', 'workspace-hex-review']], scope: 'per-user', api: '/api/hexes', consumer: 'saved General defaults and the current Workspace contract' },
   memery: { label: 'Memery', icon: 'book', group: 'workspace', links: [['Import memory', 'settings-import-memory'], ['Recall in chat', 'settings-memery-recall']], scope: 'per-user', api: '/api/prefs/memery-settings', consumer: 'Memery recall and learning preferences' },
@@ -304,6 +305,7 @@ async function loadVibeCheckPreferences() {
   const controller = new AbortController();
   const { signal } = controller;
   vibeSettingsSession = { owner, controller };
+  mountLearningRoles(card, owner, signal);
 
   const fieldset = card.querySelector('fieldset');
   const fields = [...card.querySelectorAll('[name^="vibe_check_"]')];
@@ -369,6 +371,7 @@ async function loadVibeCheckPreferences() {
     status.textContent = '';
   } catch {
     if (!signal.aborted) {
+      controller.abort();
       vibeSettingsSession = null;
       status.textContent = 'Vibe Check preferences are unavailable.';
     }
@@ -9013,6 +9016,7 @@ export function getCommandCatalogEntries() {
   const importAndVibe = [
     {panel:'integrations', field:'settings-import-work', label:'Import work', aliases:['work-import','import-work','import work & memories'], help:'Import a conversation export into chat history', availability:'available'},
     {panel:'memery', field:'settings-import-memory', label:'Import memory', aliases:['memory-import', 'import-memory','import memories'], help:'Preview a memory export and send it for review', availability:'available'},
+    {panel:'ai', field:'learning-role-preferences', label:'Learning roles', aliases:['tutor prompts','role model','cache retention'], help:'Edit shared learning prompts and model choices', availability:'available'},
     {panel:'ai', field:'vibe-check-preferences', label:'Vibe Check', aliases:['vibe-check'], help:'Configure your Vibe Check preferences', availability:'available'},
   ];
   const named = namedSettingsControls().concat(importAndVibe).map(control => ({

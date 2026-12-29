@@ -348,6 +348,41 @@ def session_has_persistent_engine(session) -> bool:
         return False
 
 
+_idle_compactions = {}
+
+
+async def settle_idle_compaction(session):
+    """A cancelled waiter cannot abandon the archive writer."""
+    task = _idle_compactions.get((session.owner, session.id))
+    if task:
+        await asyncio.shield(task)
+
+
+def start_idle_compaction(session, owner):
+    """Summarize a completed finite turn while the user reads the reply."""
+    key = (owner, session.id)
+    if (not owner or session.owner != owner or key in _idle_compactions
+            or session.incognito or session.archived or session_has_persistent_engine(session)):
+        return
+
+    async def run():
+        try:
+            with session._history_lock:
+                if not session.history or session.history[-1].role != "assistant":
+                    return
+                messages = session.get_context_messages()
+                # Projection offsets must describe this exact saved slice.
+                if len(messages) != len(session.history):
+                    return
+            await maybe_compact(session, session.endpoint_url, session.model, messages, owner=owner)
+        except Exception:
+            logger.warning("Background context projection failed, retaining source history")
+        finally:
+            _idle_compactions.pop(key, None)
+
+    _idle_compactions[key] = asyncio.create_task(run())
+
+
 async def maybe_compact(
     session,
     endpoint_url: str,
@@ -407,6 +442,12 @@ async def maybe_compact(
 
     # Split conversation: summarize older half, keep recent half
     split_point = len(convo_msgs) // 2
+    # Start the retained tail at a full user round, including every tool
+    # request and result that followed that user.
+    while split_point and convo_msgs[split_point].get("role") != "user":
+        split_point -= 1
+    if not split_point:
+        return messages, context_length, False
     older = convo_msgs[:split_point]
     recent = convo_msgs[split_point:]
 
@@ -452,6 +493,9 @@ async def maybe_compact(
         # caller nothing was summarized; trim_for_context handles length.
         return messages, context_length, False
     summary = normalize_compaction_summary(summary)
+    if (not summary or session.model != model or session.endpoint_url != endpoint_url
+            or (owner and getattr(session, "owner", None) != owner)):
+        return messages, context_length, False
 
     summary_msg = {
         "role": "system",
@@ -511,6 +555,7 @@ async def _update_session_history(session, split_point: int, summary: str,
         content=f"[Conversation summary]\n{summary}",
         metadata={
             "compacted": True,
+            "projection_version": 1,
             "summarized_count": split_point,
             "compaction_trigger": "automatic",
             "compaction_actor": "host_finite",

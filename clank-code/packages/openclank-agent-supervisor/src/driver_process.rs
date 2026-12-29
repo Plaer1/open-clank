@@ -74,7 +74,17 @@ impl DriverTransport {
         match self {
             #[cfg(windows)]
             Self::Windows(process) => {
-                crate::driver_control::exchange_unary(&mut process.control, envelope)
+                let pipe = &mut process.control;
+                if envelope.command != DriverCommand::ReadToolRoster {
+                    return crate::driver_control::exchange_unary(pipe, envelope);
+                }
+                // Keep draining the first reply through the actor's single retry
+                // window. A late frame must never be read as the next reply.
+                let previous = pipe.read_timeout()?;
+                pipe.set_read_timeout(Some(crate::runtime_actor::TOOL_ROSTER_READ_TIMEOUT * 2))?;
+                let result = crate::driver_control::exchange_unary(pipe, envelope);
+                pipe.set_read_timeout(previous)?;
+                result
             }
             #[cfg(unix)]
             Self::Control(process) => process.exchange(envelope),
@@ -454,7 +464,14 @@ impl DirectDriverProcess {
             idempotency_key,
         };
         let Some((controls, emit)) = stream else {
-            return self.transport.exchange(&envelope).map_err(Into::into);
+            let response = self.transport.exchange(&envelope);
+            if command == DriverCommand::ReadToolRoster && response.is_err() {
+                // A timed-out or malformed frame leaves no safe boundary for reuse.
+                self.closed = true;
+                let _ = self.transport.kill_group();
+                let _ = self.transport.wait();
+            }
+            return response.map_err(Into::into);
         };
         let cancel_id = self.request_id();
         let response = self
@@ -704,6 +721,10 @@ while True:
     elif command == 'activate':
         send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True,
               'event': 'activated', 'payload': {'callback_ready': True, 'ready': False, 'capabilities': {}}})
+    elif command == 'read_tool_roster':
+        # Simulate a delayed frame left by an earlier request.
+        send({'schema_version': 1, 'request_id': 'stale', 'ok': False,
+              'error': {'code': 'driver_not_ready', 'safe_message': 'late', 'retryable': True}})
     elif command == 'shutdown':
         send({'schema_version': 1, 'request_id': request['request_id'], 'ok': True,
               'event': 'shutdown_ack', 'payload': {'closed': True}})
@@ -745,5 +766,14 @@ while True:
             Some("driver_not_ready")
         );
         process.shutdown().expect("shutdown exchange");
+
+        let mut stale = DirectDriverProcess::spawn_pty(
+            &spec, &[], 24, 80, identity(), "c".repeat(64), "d".repeat(64),
+        ).expect("second handshake");
+        let inspect = |driver: &mut DirectDriverProcess| {
+            driver.request(DriverCommand::ReadToolRoster, json!({}), None, None, None, None)
+        };
+        assert!(inspect(&mut stale).is_err());
+        assert!(matches!(inspect(&mut stale), Err(DriverProcessError::Closed)));
     }
 }

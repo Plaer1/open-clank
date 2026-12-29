@@ -1,0 +1,133 @@
+/* One continuous instrument above the live rate meters. The parts list
+   expands in the existing scroll area, including in narrow portrait. */
+.cs-idle-gallery {
+  --idle-gold:var(--accent-primary,var(--accent,#f6be48));
+  --idle-line:var(--border,#686868);
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:.38rem;
+  margin-block:.35rem .65rem;
+  font-variant-numeric:tabular-nums;
+  line-height:1.35;
+}
+.cs-idle-gallery p { margin:.2rem 0; }
+.cs-idle-counter,.cs-idle-credits {
+  display:flex;
+  flex-wrap:wrap;
+  gap:.35rem;
+  align-items:center;
+  justify-content:space-between;
+}
+.cs-idle-counter {
+  padding:.6rem;
+  border-inline-start:3px solid var(--idle-gold);
+  background:color-mix(in srgb,var(--idle-gold) 11%,transparent);
+}
+.cs-idle-gallery button { min-block-size:2.5rem; white-space:normal; overflow-wrap:anywhere; }
+.cs-idle-gallery button:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+.cs-idle-finishes {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,5.5rem),1fr));
+  gap:.4rem;
+  margin-block:.4rem;
+}
+.cs-idle-finishes button { display:grid; place-items:center; gap:.15rem; min-width:0; }
+.cs-idle-finishes button[aria-pressed="true"] {
+  border-color:currentColor;
+  background:color-mix(in srgb,var(--idle-gold) 22%,transparent);
+}
+.cs-idle-finishes button[aria-pressed="true"] span::before { content:"✓ "; }
+.cs-idle-finishes button:disabled { opacity:1; border-style:dashed; }
+.cs-idle-finishes button:disabled small::before { content:"◇ "; }
+.cs-idle-score { display:block; font-size:1.45rem; font-weight:800; line-height:1.2; }
+.cs-idle-goal {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  gap:.15rem .5rem;
+  align-items:center;
+}
+.cs-idle-goal :nth-child(even) { text-align:end; }
+.cs-idle-goal progress { width:100%; min-width:0; height:.6rem; accent-color:var(--idle-gold); }
+.cs-idle-strip { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,2.35rem),1fr)); gap:.25rem; }
+.cs-idle-strip button {
+  min-width:0;
+  color:inherit;
+  border:1px solid var(--idle-line);
+  background:transparent;
+  border-radius:5px;
+  padding:.1rem;
+  font:inherit;
+  cursor:pointer;
+}
+.cs-idle-strip .installed {
+  border-block-end:3px solid var(--idle-gold);
+  background:color-mix(in srgb,var(--idle-gold) 22%,transparent);
+}
+.cs-idle-strip .next { outline:1px dashed currentColor; }
+.cs-idle-gallery li[aria-current] { outline:2px solid var(--idle-gold); outline-offset:-2px; }
+.cs-idle-gain { font-weight:700; font-variant-numeric:tabular-nums; }
+.cs-idle-gain:empty { display:none; }
+.cs-machine [data-idle-part] { cursor:pointer; }
+.cs-machine [data-idle-part]:hover > rect:first-child,
+.cs-machine [data-idle-part][data-next] > rect:first-child { stroke:var(--fg,#fff4d6); stroke-dasharray:4 2; }
+.cs-idle-wheel,.cs-idle-pistons { position:absolute; pointer-events:none; }
+.cs-idle-wheel {
+  width:12%; aspect-ratio:1; bottom:4%; left:44%;
+  border:solid .9cqw #312e39; border-radius:50%; box-sizing:border-box;
+  background:radial-gradient(circle,#f6be48 18%,transparent 19%),
+    repeating-conic-gradient(#f6be48 0deg 15deg,#393445 15deg 60deg);
+  box-shadow:inset 0 0 0 1cqw #f6be48;
+}
+.cs-idle-pistons { inset:75% 9% auto; height:5%; display:flex; justify-content:space-between; }
+.cs-idle-pistons i {
+  width:8%; border:solid .6cqw #322d3c; border-radius:12%;
+  background:linear-gradient(#ffb067 15%,#483246 15% 23%,#f6be48 23% 77%,#483246 77% 85%,#ffb067 85%);
+}
+.cs-idle-pistons[hidden],.cs-idle-wheel[hidden] { display:none; }
+@keyframes cs-coast { to { rotate:720deg; } }
+@keyframes cs-pump { to { translate:0 -60%; } }
+.clankshop:not(.cs-reduced,.cs-still,[data-preview-paused]) .cs-machine[data-idle-boost] .cs-idle-wheel {
+  animation:cs-coast 1.8s ease-out;
+}
+.clankshop:not(.cs-reduced,.cs-still,[data-preview-paused]) .cs-machine[data-idle-boost] .cs-idle-pistons i {
+  animation:cs-pump .22s ease-in-out 6 alternate;
+}
+.clankshop .cs-machine[data-idle-boost] .cs-idle-pistons i+i { animation-delay:.18s; }
+.cs-idle-gallery summary { font-weight:700; }
+.cs-idle-gallery ol { margin:.4rem 0 0; padding:0; }
+.cs-idle-gallery li {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr) auto;
+  gap:0 .45rem;
+  align-items:center;
+  border-block-start:1px solid var(--idle-line);
+  padding:.38rem .2rem;
+}
+.cs-idle-gallery li > b {
+  grid-row:span 2;
+  padding:.25rem;
+  border-radius:.35rem;
+  border:1px solid var(--idle-line);
+}
+.cs-idle-gallery li > :nth-child(odd):not(b) { text-align:end; }
+.cs-idle-gallery li.installed > b {
+  background:color-mix(in srgb,var(--idle-gold) 24%,transparent);
+}
+.cs-idle-gallery li.next { background:color-mix(in srgb,currentColor 8%,transparent); }
+.cs-idle-gallery li .cs-idle-effect { grid-column:2/-1; }
+.cs-machine[data-idle-skin="copper"] { --cs-copper:1; }
+.cs-machine[data-idle-skin="glacier"] { --cs-glacier:1; }
+.cs-machine[data-idle-skin="aurora"] { --cs-aurora:1; }
+/* Keep the decorative gaze independent of the work meters and score. */
+@keyframes cs-idle-gaze {
+  0%,100% { translate: 0 1.5%; }
+  25% { translate: 3% -1.5%; }
+  50% { translate: 0 1.5%; }
+  75% { translate: -3% -1.5%; }
+}
+.clankshop:not(.cs-still,.cs-reduced,[data-clankshop-preview]) .cs-idle-eye {
+  animation: cs-idle-gaze 7.66s ease-in-out infinite;
+}
+.clankshop:not(.cs-reduced) .cs-machine[data-idle-boost] .cs-idle-eye {
+  filter:drop-shadow(0 0 8px var(--accent-primary,#f6be48));
+}

@@ -28,6 +28,7 @@ export function mountGuidedReview({ apiBase, showError }) {
   status.setAttribute('role', 'status');
   root.append(status);
   top.before(root);
+  mountLessonButton(top, apiBase, showError);
   let request;
 
   function button(label, action) {
@@ -130,4 +131,34 @@ export function mountGuidedReview({ apiBase, showError }) {
     if (!event.detail?.active) void load();
   });
   void load();
+}
+
+function mountLessonButton(top, apiBase, showError) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'admin-btn-sm';
+  button.textContent = t('Learn');
+  button.title = t('Lessons, practice, cards and notebook');
+  top.append(button);
+  let panel;
+  const close = () => { panel?.close(); panel = null; };
+  async function open(target) {
+    const scope = captureContinuityScope();
+    if (!scope.chat || !continuityScopeCurrent(scope)) return showError(t('Select a saved chat first.'));
+    if (target && (target.session_id !== scope.chat || target.account_id !== scope.account)) return;
+    if (panel?.active()) return panel.show(target);
+    close();
+    const { openLearningDock } = await import('./learningDock.js');
+    if (!continuityScopeCurrent(scope)) return;
+    if (!panel?.active()) panel = openLearningDock({apiBase, scope, current: () => continuityScopeCurrent(scope)});
+    panel.show(target);
+  }
+  button.onclick = () => open().catch(() => showError(t('Learning tools unavailable.')));
+  document.addEventListener('openclank:practice-target', e => open(e.detail).catch(() => showError(t('Practice unavailable.'))));
+  const invalidate = () => { if (!panel?.active()) close(); };
+  for (const name of ['odysseus:session-selected','openclank:auth-context-changed','openclank:chat-status-scope']) {
+    document.addEventListener(name, invalidate);
+  }
+  window.addEventListener('workspace-change', invalidate);
+  window.addEventListener('openclank:auth-context-changed', invalidate);
 }

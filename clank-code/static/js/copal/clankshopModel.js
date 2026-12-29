@@ -57,7 +57,7 @@ const stamp = (s) => s.last_message_at || s.updated_at || s.created_at || '';
 export function chooseChats(rows, { incognitoIds = [], limit = MAX_CLANKS } = {}) {
   const hidden = new Set(incognitoIds);
   const usable = (Array.isArray(rows) ? rows : []).filter((s) => s && typeof s.id === 'string' && s.id
-    && !s.archived && !s.incognito && !hidden.has(s.id) && s.folder !== 'Assistant'
+    && !s.archived && !s.incognito && !s.is_incognito && !hidden.has(s.id) && s.folder !== 'Assistant'
     && !NOT_SHOWN_NAMES.has(String(s.name || '').trim().toLowerCase()));
   const byRecent = [...usable].sort((a, b) => (stamp(a) < stamp(b) ? 1 : stamp(a) > stamp(b) ? -1 : 0));
   const ordered = [...byRecent.filter((s) => s.is_important), ...byRecent.filter((s) => !s.is_important)];
@@ -96,7 +96,7 @@ export function chatUnits(chat, { actors = null, companion = null, permission = 
     return [{ ...base, id: JSON.stringify([account, chat.id, 'unavailable']), name: base.chatTitle, state: permission ? 'permission' : 'unavailable', colour: colourFor(chat.id), live: false }];
   }
   const live = companionActors(companion), asked = questionActors(companion);
-  return items.map((item) => {
+  return items.map((item, index) => {
     const ref = item.sourceRef, key = actorKey(ref), actorId = ref.nativeId;
     const id = JSON.stringify([account, chat.id, ref.sessionId, actorId]);
     const current = live.get(key);
@@ -106,7 +106,12 @@ export function chatUnits(chat, { actors = null, companion = null, permission = 
     const permit = permission && permission.actor_id === actorId && permission.session_id === ref.sessionId;
     return { ...base, id, accountId: account, actorId, sessionId: ref.sessionId, permissionRef: permit ? permission.request_id : null, executionRevision: ref.executionRevision,
       parentRef: parent, requestRef: sameRun ? asked.get(key) || null : null,
-      name: String(display || actorId).slice(0, 80), live: true, colour: colourFor(id),
+      name: display && display !== actorId && display !== ref.sessionId ? display.slice(0, 80) : `Clank ${index+1}`,
+      live: true, colour: colourFor(id),
+      // A description may identify a client matter. Only the selected
+      // worker's detail view consumes it.
+      task: typeof item.title === 'string' && ![display,actorId,ref.sessionId].includes(item.title)
+        ? item.title.slice(0,200) : null,
       state: unitState({ status: item.nativeStatus, outcome: item.nativeOutcome, companionState: sameRun ? current.state : null,
         question: sameRun && asked.has(key), permission: !!permit }) };
   });

@@ -9,8 +9,13 @@ import copy
 import hashlib
 import html
 import json
+from dataclasses import dataclass
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Callable, Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from src.openclank.learning_runtime import WorkerConflict, worker_runtime
 
 from src.openclank.copal_treehouse import TreeHouseError, compute_treehouse_projections
 from src.openclank.copal_treehouse_contracts import course_learning_contract
@@ -207,3 +212,193 @@ def render_credential_html(record: dict[str, Any]) -> str:
     return f'''<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>{e(record['title'])} — completion record</title>
 <style>:root{{color-scheme:light dark}}body{{font:18px/1.6 system-ui;max-width:760px;margin:5vh auto;padding:2em;border:2px solid #4e9875;border-radius:24px}}h1{{line-height:1.2;overflow-wrap:anywhere}}small{{display:block}}.status{{font-weight:700}}@media print{{body{{margin:0;color:#111;background:white}}}}</style>
 <small>OPEN CLANK TREEHOUSE · LEARNING RECORD</small><h1>{e(record['title'])}</h1><p>Issued to <strong>{e(record['learnerName'])}</strong></p><p>{e(basis)}<br>{e(review)}</p><p class="status">Status at export: {e(record['status'])}</p><p>{e(record.get('validityReason'))}</p><p>Issued {e(record['issuedAt'])}<br>Issuer: {e(record['issuerName'])} ({e(record.get('issuerId'))})</p><small>Record {e(record['id'])} · Curriculum revision {e(record['curriculumRevision'])} · Completion rule {e(record['completionRuleVersion'])} · Progress generation {e(record['resetGeneration'])}</small><p>This app learning record does not claim third-party accreditation or assessed mastery. Export is a dated snapshot; reopen in Treehouse to check current validity.</p></html>'''
+
+
+# Trusted registration only. The browser submits answers, never a producer,
+# role, callback, model configuration, cost or executable manifest.
+class ExtensionModel(BaseModel):
+    model_config = ConfigDict(strict=True, extra="forbid", frozen=True)
+
+
+class ExtensionField(ExtensionModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")
+    label: str = Field(min_length=1, max_length=160)
+    control: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")
+    options: tuple[str, ...] = Field(default=(), max_length=24)
+    required: bool = True
+
+
+class ExtensionAction(ExtensionModel):
+    key: str = Field(pattern=r"^[a-z][a-z0-9_]{0,47}$")
+    menu: str = Field(min_length=1, max_length=80)
+    treeItem: str = Field(min_length=1, max_length=80)
+    shortcut: str = Field(pattern=r"^[a-z]$")
+    kind: Literal["question", "problem"]
+    prompt: str = Field(min_length=1, max_length=2000)
+    fields: tuple[ExtensionField, ...] = Field(min_length=1, max_length=16)
+    interactive: bool = False
+    attachments: bool = False
+
+
+class ExtensionManifest(ExtensionModel):
+    schemaVersion: int = Field(ge=1, le=1)
+    version: int = Field(ge=1, le=99999)
+    sessionKind: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,47}$")
+    actions: tuple[ExtensionAction, ...] = Field(min_length=1, max_length=16)
+
+
+class ExtensionSubmission(ExtensionModel):
+    schemaVersion: int = Field(ge=1, le=1)
+    version: int = Field(ge=1, le=99999)
+    sessionKind: str
+    action: str
+    revision: int = Field(ge=0)
+    requestId: str = Field(pattern=r"^[\w-]{1,80}$")
+    runId: str = Field(pattern=r"^[\w-]{1,80}$")
+    previousDeliveryId: str | None = Field(default=None, pattern=r"^[a-f0-9]{32}$")
+    answers: dict[str, str] = Field(max_length=16)
+    attachments: list[str] = Field(default_factory=list, max_length=8)
+
+
+@dataclass(frozen=True)
+class LearningExtension:
+    manifest: ExtensionManifest
+    intercept: Callable
+    produce: Callable
+    validate: Callable
+    enabled: Callable
+    attachment_allowed: Callable = lambda scope, ref: False
+
+    def role(self, action):
+        return f"extension:{self.manifest.sessionKind}:{self.manifest.version}:{action.key}"
+
+
+learning_extensions: dict[str, LearningExtension] = {}
+
+
+def register_learning_extension(extension: LearningExtension):
+    manifest = extension.manifest
+    if (manifest.sessionKind in learning_extensions or
+            len({a.key for a in manifest.actions}) != len(manifest.actions)):
+        raise ValueError("Duplicate learning kind or action")
+    shortcuts = {a.shortcut for item in learning_extensions.values() for a in item.manifest.actions}
+    for action in manifest.actions:
+        if action.shortcut in shortcuts or len({f.key for f in action.fields}) != len(action.fields):
+            raise ValueError("Duplicate learning shortcut or input")
+        shortcuts.add(action.shortcut)
+        for field in action.fields:
+            if ((field.control == "choice") != bool(field.options) or
+                    len(set(field.options)) != len(field.options) or
+                    any(not opt.strip() or len(opt) > 500 for opt in field.options)):
+                raise ValueError("Invalid learning choices")
+    learning_extensions[manifest.sessionKind] = extension
+
+
+def extension_snapshot(scope, current):
+    manifests, waiting = [], []
+    for kind, extension in tuple(learning_extensions.items()):
+        def live():
+            return current() and learning_extensions.get(kind) is extension and extension.enabled(scope) is True
+
+        if not live():
+            continue
+        manifests.append(extension.manifest.model_dump(mode="json"))
+        for action in extension.manifest.actions:
+            rows = worker_runtime().steps(scope, role=extension.role(action), current=live)
+            latest = {row["run_id"]: row for row in rows}
+            for row in latest.values():
+                if (row["status"] == "waiting"
+                        and all(extension.attachment_allowed(scope, ref) is True
+                                for ref in row["payload"].get("attachments", []))
+                        and extension.validate(action, row["result"]) is True):
+                    waiting.append(dict(sessionKind=kind, action=action.key, runId=row["run_id"],
+                                        deliveryId=row["delivery_id"], result=row["result"]))
+    if not current():
+        raise PermissionError
+    return dict(schemaVersion=1, revision=scope.revision, extensions=manifests, waiting=waiting)
+
+
+async def submit_extension(scope, current, submission: ExtensionSubmission):
+    extension = learning_extensions.get(submission.sessionKind)
+    if not extension or extension.manifest.version != submission.version or scope.revision != submission.revision:
+        raise WorkerConflict("Stale extension or session")
+    action = next((a for a in extension.manifest.actions if a.key == submission.action), None)
+    if not action or (submission.previousDeliveryId and not action.interactive):
+        raise WorkerConflict("Invalid learning action")
+    if set(submission.answers) != {f.key for f in action.fields}:
+        raise WorkerConflict("Missing or unknown fields")
+    for field in action.fields:
+        answer = submission.answers[field.key]
+        if (len(answer) > 12000 or (field.required and not answer.strip()) or
+                (field.options and answer and answer not in field.options)):
+            raise WorkerConflict("Invalid answer")
+    if submission.attachments and not action.attachments:
+        raise WorkerConflict("Attachments unavailable")
+    if len(set(submission.attachments)) != len(submission.attachments) or any(
+            not ref.strip() or len(ref) > 256 for ref in submission.attachments):
+        raise WorkerConflict("Invalid attachments")
+
+    references = set(submission.attachments)
+
+    def live():
+        return (current() and learning_extensions.get(submission.sessionKind) is extension
+                and extension.enabled(scope) is True
+                and all(extension.attachment_allowed(scope, ref) is True for ref in references))
+
+    if not live():
+        raise PermissionError
+    runtime = worker_runtime()
+    role = extension.role(action)
+    prior = None
+    if submission.previousDeliveryId:
+        prior = next((row for row in runtime.history(scope, submission.runId, current=live)
+                      if row["delivery_id"] == submission.previousDeliveryId), None)
+        if (not prior or prior["role"] != role or prior["status"] != "waiting"
+                or extension.validate(action, prior["result"]) is not True):
+            raise WorkerConflict("Stale learning question")
+        references.update(prior["payload"].get("attachments", []))
+        if not live():
+            raise PermissionError
+    payload = submission.model_dump(mode="json")
+    if prior:
+        payload["previous"] = prior["result"]
+    if extension.intercept(action, copy.deepcopy(payload)) is not True:
+        raise WorkerConflict("Rejected learning submission")
+    async for event in runtime.stream(
+        scope, run_id=submission.runId, request_id=submission.requestId, role=role,
+        payload=payload, current=live, interactive=action.interactive,
+        previous_delivery_id=submission.previousDeliveryId,
+        produce=lambda data: extension.produce(action, data),
+        validate=lambda result: extension.validate(action, result),
+    ):
+        if event["status"] in ("waiting", "completed") and live() and extension.validate(action, event["result"]) is True:
+            return dict(schemaVersion=1, status=event["status"], deliveryId=event["delivery_id"],
+                        result=event["result"])
+    raise WorkerConflict("Learning job interrupted")
+
+
+async def _recall_job(action, data):
+    if action.interactive:
+        if "previous" not in data:
+            yield {"result": "What example would test that idea?"}
+        else:
+            yield {"result": "Review your example against your source.", "done": True}
+    else:
+        yield {"result": "Correct." if data["answers"]["answer"] == "8" else "Try doubling 4."}
+
+
+register_learning_extension(LearningExtension(
+    ExtensionManifest(schemaVersion=1, version=1, sessionKind="recall", actions=(
+        ExtensionAction(key="explain", menu="Recall", treeItem="Explain an idea", shortcut="r",
+                        kind="question", prompt="What idea can you explain from memory?", interactive=True,
+                        fields=(ExtensionField(key="idea", label="Your explanation", control="text"),)),
+        ExtensionAction(key="double", menu="Practice", treeItem="Double a number", shortcut="d",
+                        kind="problem", prompt="What is twice four?",
+                        fields=(ExtensionField(key="answer", label="Answer", control="choice",
+                                               options=("6", "8", "12")),)),
+    )),
+    intercept=lambda action, data: not data["attachments"],
+    produce=_recall_job,
+    validate=lambda action, value: isinstance(value, str) and 0 < len(value) <= 2000,
+    enabled=lambda scope: True,
+))

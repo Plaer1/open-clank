@@ -238,7 +238,6 @@
 .cs-course {
   inline-size:min(100%,61.875cqh); aspect-ratio:396 / 640;
   border-radius:10px; overflow:hidden; background:var(--clanker-well,var(--bg,#191a1e));
-  box-shadow:0 0 calc(var(--cs-pulse,0) * 11px) #f6be4850;
 }
 .cs-course > svg { display:block; width:100%; height:100%; }
 .cs-traffic-strips path { fill:none; stroke-linejoin:round; stroke-linecap:round; }
@@ -348,15 +347,107 @@
 .cs-debug-menu > button { margin-block:.5rem; }
 .cs-live-controls,.cs-badge-checks { display:grid; gap:.45rem; }
 
-/* Give pending decisions room in the control rail, including tiled windows. */
-.clankshop-body:has(.clankshop-card) {
-  grid-template-columns:minmax(0,auto) min(76%,20rem);
+/* Long chat names and translated controls must fit the rail, even in a tile. */
+.cs-live-controls,.clankshop-options,.cs-preview { grid-template-columns:minmax(0,1fr); }
+.clankshop :is(.clankshop-bar label,.clankshop-options label,select,input,textarea,.copal-btn) {
+  min-inline-size:0;
+  max-inline-size:100%;
+  box-sizing:border-box;
 }
-.clankshop-card .permission-card {
-  width:100%;
-  max-width:100%;
-  margin:0;
-  padding:6px;
+.clankshop .copal-btn { white-space:normal; overflow-wrap:anywhere; }
+.clankshop-side { scroll-padding-block:.5rem; }
+
+/* Keep the Orb 3:2 split. Scroll the workers with the lower pane instead
+   of collapsing the roster to a nested one-row scrolling viewport. */
+@container clankshop (max-width:480px) and (orientation:portrait) {
+  /* Clankshop can load independently from Orb's theme stylesheet. */
+  .clankshop .clankshop-body {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,3fr) minmax(0,2fr);
+  }
+  .clankshop .clankshop-visual { width:100%; box-sizing:border-box; }
+  .clankshop .clankshop-side { border-block-start:2px solid var(--orb-accent,var(--accent)); }
+  .clankshop[data-clankshop-mode] .clankshop-side > .clankshop-list {
+    flex:none;
+    min-block-size:0;
+    max-block-size:none;
+    overflow:visible;
+  }
+  .clankshop-side :is(summary,.copal-btn,select,input[type="search"]),
+  .clankshop-bar :is(.copal-btn,select,label) {
+    min-block-size:2.25rem;
+  }
+  .clankshop-side summary { align-content:center; }
 }
-.clankshop-card .ask-user-option { min-inline-size:0; overflow-wrap:anywhere; }
-.cs-live-controls { grid-template-columns:minmax(0,1fr); }
+
+.cs-view-buttons { display:flex; gap:3px; }
+.clankshop .cs-view-buttons button {
+  min-inline-size:2.1rem;
+  font:1.125rem/1 system-ui,sans-serif;
+  padding-inline:4px;
+}
+.clankshop[data-shop-view="compact"] .cs-view-buttons button:first-child,
+.clankshop[data-shop-view="full"] .cs-view-buttons button:last-child {
+  box-shadow:inset 0 -3px var(--accent-primary,var(--accent));
+}
+.clankshop .cs-review-requests { min-height:36px; font-variant-numeric:tabular-nums; }
+.clankshop .cs-review-requests[hidden] { display:none; }
+.clankshop .cs-review-requests:enabled { border-color:var(--accent-primary,var(--accent)); }
+.cs-request-chooser[open] {
+  display:grid; gap:8px; width:min(22rem,78vw); max-height:72dvh; overflow:auto;
+  border:1px solid var(--border,#555); border-radius:12px;
+  background:var(--panel,#25272c); color:var(--fg,#fff);
+}
+.cs-request-chooser::backdrop { background:#0008; }
+.cs-request-chooser button { min-height:42px; white-space:normal; overflow-wrap:anywhere; }
+.cs-requests .permission-card:focus { outline:2px solid var(--accent-primary,var(--accent)); }
+
+/* Keep frame changes reversible without writing window preferences. */
+@layer oc-applet-frame {
+  /* Between Copal phone and desktop breakpoints the shared sheet defaults
+     to auto height. A size-contained applet needs a definite height. */
+  @media (600px < width < 769px) {
+    #copal-clankshop-modal > .copal-workspace {
+      height:100dvh !important;
+      max-height:100dvh !important;
+    }
+    #copal-clankshop-modal > .copal-workspace:not([data-_tile-zone]) {
+      max-width:100% !important;
+    }
+  }
+  #copal-clankshop-modal > .copal-workspace:not([data-_tile-zone]):has(.clankshop[data-shop-view="compact"]) {
+    max-width:min(25rem,100%) !important;
+    max-height:min(31rem,100%) !important;
+  }
+  #copal-clankshop-modal > .copal-workspace:has(.clankshop[data-shop-view="full"]) {
+    position:fixed !important;
+    inset:0 !important;
+    width:100% !important;
+    height:100% !important;
+    max-width:none !important;
+    max-height:none !important;
+    transform:none !important;
+  }
+}
+@media (600px < width < 769px) {
+  .clankshop-body { --cs-controls-width:clamp(14rem,36cqw,18rem); }
+}
+.clankshop[data-shop-view="full"] .clankshop-body {
+  --cs-controls-width:clamp(15rem,28cqw,27rem);
+}
+.clankshop[data-shop-view="compact"] .clankshop-side { gap:3px; }
+/* A wrapping mobile title bar can leave a portrait monitor slightly wider
+   than tall. Keep its controls full width in that case as well. */
+@container clankshop (max-width:480px) and (orientation:landscape) {
+  .clankshop[data-shop-view="compact"] .clankshop-body {
+    grid-template:minmax(0,3fr) minmax(0,2fr) / minmax(0,1fr);
+  }
+  .clankshop[data-shop-view="compact"] .clankshop-visual { width:100%; box-sizing:border-box; }
+}
+.clankshop[data-shop-view="compact"][data-clankshop-mode="workshop"] .clankshop-body {
+  grid-template:minmax(0,1fr) / minmax(0,1fr);
+}
+.clankshop[data-shop-view="compact"][data-clankshop-mode="workshop"] .clankshop-visual {
+  display:none;
+}
+.clankshop[data-shop-view="compact"] .clankshop-list { flex:none; }

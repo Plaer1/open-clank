@@ -13181,7 +13181,7 @@ class PermissionHandler:
                 return False
             if absolute:
                 return approvals.match_operation_approval(owner=owner, permission_type=title,
-                    filepath=absolute, resource=scope["digest"], session_id=odysseus_session,
+                    filepath=filepath, resource=scope["digest"], session_id=odysseus_session,
                     workspace_id=authority_workspace_id, workspace_path=workspace)
             return approvals.match_exact_approval(**identity, action=scope["action"], digest=scope["digest"])
 
@@ -13363,7 +13363,7 @@ class PermissionHandler:
                     persisted = approvals.record_operation_approval(
                         owner=owner, permission_type=title, target_path=absolute, pattern=absolute,
                         resource=scope["digest"], lifetime=option_id, session_id=odysseus_session,
-                        workspace_id=authority_workspace_id if option_id == "workspace" else "")
+                        workspace_id=authority_workspace_id if option_id in ("chat", "workspace") else "")
                 else:
                     persisted = approvals.record_exact_approval(**identity, **scope, lifetime=option_id)
                 if not persisted:

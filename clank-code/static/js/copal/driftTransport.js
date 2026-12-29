@@ -26,8 +26,9 @@ export function driftStyle(key) {
 
 const sliceSeconds = 30 / DRIFT_TRACK.bpm;
 
-export function createDriftTransport(ctx, kits, outputs, choose, startBar = 0) {
-  let nextBar=startBar, nextStart=ctx.currentTime+.055, meter='4/4', style;
+export function createDriftTransport(ctx, kits, outputs, choose, startBar = 0, anchor = {}) {
+  let nextBar=startBar, nextStart=anchor.time ?? ctx.currentTime+.055, meter='4/4', style;
+  let nextQuarter=anchor.beat ?? 0;
   let bpm, palette, cycle=0;
   const queued=[], nodes=new Set();
 
@@ -67,7 +68,9 @@ export function createDriftTransport(ctx, kits, outputs, choose, startBar = 0) {
     const groups=METER_GROUPS[meter];
     const slice=30/bpm, count=groups.reduce((sum,size)=>sum+size,0);
     const end=start+count*slice;
-    queued.push({bar,meter,style,palette,bpm,changing,start,end,beatLength:meter.endsWith('/8') ? slice : 2*slice});
+    queued.push({bar,meter,style,palette,bpm,changing,start,end,quarter:nextQuarter,
+      beatLength:meter.endsWith('/8') ? slice : 2*slice});
+    nextQuarter+=count/2;
     const sliceCount=Math.round(bed.duration/sliceSeconds);
     const rate=sliceSeconds/slice;
     const {root,turn}=driftHarmony(palette,bar);
@@ -109,19 +112,27 @@ export function createDriftTransport(ctx, kits, outputs, choose, startBar = 0) {
 
   function schedule() {
     const time=ctx.currentTime;
-    if (nextStart<time) nextStart=time+.012;
-    while (queued.length>1 && queued[0].end<=time) queued.shift();
+    if (nextStart<time) {
+      // Skip a scheduler stall without playing missed notes or shifting phase.
+      const skipped=Math.ceil((time+.012-nextStart)*bpm/60);
+      nextStart+=skipped*60/bpm;
+      nextQuarter+=skipped;
+    }
+    while (queued.length>1 && queued[1].start<=time) queued.shift();
     while (nextStart<time+.12) queueBar();
   }
 
   function position(time=ctx.currentTime) {
     const item=queued.findLast(entry=>entry.start<=time) || queued[0];
     const beat=item ? Math.max(0,Math.min(item.end-item.start,time-item.start))/item.beatLength : 0;
-    return {...item,bar:item?.bar ?? nextBar,meter:item?.meter ?? meter,beat,
+    // Unlike the bar-relative beat used for harmony, the road never resets
+    // at a bar line. Extrapolate through the short lead-in before first sound.
+    const quarterBeat=item ? item.quarter+(time-item.start)*item.bpm/60 : nextQuarter;
+    return {...item,bar:item?.bar ?? nextBar,meter:item?.meter ?? meter,beat,quarterBeat,
       beatLength:item?.beatLength ?? 60/DRIFT_TRACK.bpm,origin:item?.start ?? nextStart};
   }
 
-  schedule();
+  queueBar();
   const timer=setInterval(schedule,35);
   return {
     position,

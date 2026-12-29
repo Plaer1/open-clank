@@ -17,6 +17,7 @@ from src.model_context import estimate_tokens
 from src.auth_helpers import allowed_model_ids, effective_user
 from src.prompt_security import untrusted_context_message
 from src.memory_gate import capture_allowed
+from src.tool_policy import tool_toggle_enabled
 from src.attachment_refs import attachment_ref
 from src.transcript_layout import build_transcript_layout, normalize_tool_events
 from routes.prefs_routes import _load_for_user as load_prefs_for_user
@@ -744,7 +745,7 @@ async def build_chat_context(
     _preface_kwargs = dict(
         message=_ctx_msg,
         session=sess,
-        use_web=use_web and not skip_web,
+        use_web=tool_toggle_enabled(use_web) and not skip_web,
         use_memory=mem_enabled and not has_persistent_engine,
         time_filter=time_filter,
         preset_system_prompt=preset.system_prompt,

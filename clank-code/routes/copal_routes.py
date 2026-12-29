@@ -4417,6 +4417,9 @@ def setup_copal_routes(*, policy_repository: FilePolicyRepository | None = None)
 
 
 
+    from routes.treehouse_learning_extensions_routes import install_session_notebook
+    install_session_notebook(router, create_document, write_document)
+
     @router.delete("/documents/{document_id}")
     async def delete_document(document_id: str, request: Request, workspace: str | None = None):
         scope = _scope(request, workspace)

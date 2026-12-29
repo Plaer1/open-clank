@@ -1634,6 +1634,16 @@ export function filterCompacted(msgs: Iterable<WithParts>) {
   const result = [] as WithParts[]
   let retainedStart: MessageID | undefined
   for (const msg of msgs) {
+    // A pause-time cut commits only when its versioned projection exists.
+    // After process loss, skip the unfinished marker and its synthetic
+    // summary, but leave later real replies and the original rounds intact.
+    if (msg.info.role === "user" && msg.info.metadata?.idleCompaction === 1 &&
+        msg.parts.every(part => part.type === "compaction" && !part.projection)) {
+      const index = result.findIndex(row => row.info.role === "assistant" &&
+        row.info.summary && row.info.parentID === msg.info.id)
+      if (index !== -1) result.splice(index, 1)
+      continue
+    }
     result.push(msg)
     if (retainedStart && msg.info.id === retainedStart) break
     if (msg.info.role !== "user") continue

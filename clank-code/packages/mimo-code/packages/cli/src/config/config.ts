@@ -236,6 +236,9 @@ const InfoSchema = Schema.Struct({
       prune: Schema.optional(Schema.Boolean).annotate({
         description: "Enable pressure-based pruning of older context (default: false)",
       }),
+      responses_output_floor: Schema.optional(Schema.Boolean).annotate({
+        description: "Use matching OpenAI Responses output usage as a floor for retained opaque reasoning (default: false).",
+      }),
       tail_turns: Schema.optional(NonNegativeInt).annotate({
         description:
           "Maximum recent whole API rounds reserved before compaction (default: 2).",
@@ -558,6 +561,7 @@ export function withManagedAgentSettings(config: Info, raw: unknown): Info {
       ...(config.compaction ?? {}),
       ...(typeof compaction.auto === "boolean" ? { auto: compaction.auto } : {}),
       ...(typeof compaction.prune === "boolean" ? { prune: compaction.prune } : {}),
+      ...(typeof compaction.responses_output_floor === "boolean" ? { responses_output_floor: compaction.responses_output_floor } : {}),
       ...(typeof compaction.tail_turns === "number" && Number.isSafeInteger(compaction.tail_turns) && compaction.tail_turns >= 0 ? { tail_turns: compaction.tail_turns } : {}),
       ...(typeof compaction.preserve_recent_tokens === "number" && Number.isSafeInteger(compaction.preserve_recent_tokens) && compaction.preserve_recent_tokens >= 0 ? { preserve_recent_tokens: compaction.preserve_recent_tokens } : {}),
       ...(typeof compaction.reserved === "number" && Number.isSafeInteger(compaction.reserved) && compaction.reserved >= 0 ? { reserved: compaction.reserved } : {}),

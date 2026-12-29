@@ -45,3 +45,52 @@ export function nativeWorkerConversation(chat, ref, viewState, signal) {
     receiptState:receipt => ({consumed:'queued', persisted:'persisted', 'pending-boundary':'pending-boundary'})[receipt.state] || 'unknown',
   };
 }
+
+// Selection text stays in memory until the user sends a side question.
+export function sideAnchor(selection, history) {
+  if (!selection || selection.isCollapsed || selection.rangeCount !== 1) return null;
+  const range = selection.getRangeAt(0);
+  const element = range.commonAncestorContainer.nodeType === 1
+    ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement;
+  if (!element?.closest('.body') || !history?.contains(element) || element.closest('pre,code,.thinking,.permission-card,.tool-event')) return null;
+  const message = element.closest('[data-db-id]');
+  const excerpt = selection.toString().trim();
+  return message && excerpt && excerpt.length <= 4096 ? {message_id: message.dataset.dbId, excerpt} : null;
+}
+
+export function sideRequest(chat, account, signal) {
+  const base = '/api/session/' + encodeURIComponent(chat) + '/side-chat';
+  return async (operation, data = {}) => {
+    const params = new URLSearchParams({account_id: account, ...(operation === 'stop' ? data : {})});
+    const url = operation === 'ask' ? base : base + (operation === 'stop' ? '/stop' : '') + '?' + params;
+    const response = await fetch(url, {credentials:'same-origin', cache:'no-store', signal,
+      method: operation === 'read' ? 'GET' : 'POST',
+      ...(operation === 'ask' ? { headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({...data, account_id:account}) } : {}),
+    });
+    if (!response.ok) throw new Error(response.status === 409
+      ? 'The passage or reply changed. Reopen the side conversation.'
+      : 'Side conversation unavailable. Check your connection and saved chat.');
+    return response.json();
+  };
+}
+
+export async function waitForQuestion(identity, read, current) {
+  for (const delay of [0, 80, 200, 500]) {
+    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+    if (!current()) return false;
+    const live = await read();
+    if (!current()) return false;
+    if (live) return ['session_id', 'request_id', 'turn_id', 'revision', 'question_revision']
+      .every(key => live[key] === identity[key]);
+  }
+  return false;
+}
+
+// JSON decoding can turn TeX prefixes into control characters. Leave code alone.
+export function questionMath(text) {
+  const escaped = {'\f':'\\f', '\t':'\\t', '\b':'\\b', '\r':'\\r', '\n':'\\n'};
+  return text.replace(/```[\s\S]*?```|`[^`]*`|\$\$[\s\S]*?\$\$|\$[^$\n]+\$|\\\([\s\S]*?\\\)|\\\[[\s\S]*?\\\]/g,
+    part => part.startsWith('`') ? part : part.replace(/\f(?=rac\b)|\t(?=imes\b|ext\b|heta\b)|\x08(?=eta\b|egin\b)|\r(?=ight\b)|\n(?=eq\b)/g,
+      match => escaped[match]));
+}

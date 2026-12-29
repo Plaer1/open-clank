@@ -841,6 +841,7 @@ def setup_session_routes(
             if foreground is not None and foreground is not supervisor:
                 state.update(foreground.inspect_session_state(sid, owner=owner))
         state.pop("pending_permission", None)
+        state.pop("learning_v1", None)  # Lesson responses omit answer keys and coding references.
         if not state:
             return {"available": False, "native_route_selected": True, "reason": "SESSION_NOT_READY", "retryable": True,
                     **live()}

@@ -366,3 +366,10 @@ def test_price_order_is_opt_in_and_account_bound(tmp_path, monkeypatch):
     assert client.get(path).json()["value"] is False
     user = "alice"
     assert client.get(path).json()["value"] is True
+
+
+def test_clankshop_den_mode_preference():
+    expected = {**prefs_routes.CLANKSHOP_DEFAULT, "mode": "den"}
+    assert prefs_routes._clankshop_pref(expected) == expected
+    with pytest.raises(ValueError):
+        prefs_routes._clankshop_pref({**expected, "mode": "unknown"})

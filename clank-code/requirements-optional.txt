@@ -31,3 +31,6 @@ PyMuPDF>=2.2
 # [all]/Azure/audio extras (cloud + heavy). Pinned to a release >30 days old per
 # the dependency-age discussion in issue #485.
 markitdown[docx,pptx,xlsx,xls]==0.1.10
+
+# Local Parakeet dictation
+onnx-asr[cpu]==0.13.0

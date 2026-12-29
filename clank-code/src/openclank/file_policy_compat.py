@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import ntpath
 import os
 import time
 from datetime import datetime, timezone
@@ -11,6 +12,14 @@ from pathlib import Path
 # The application supplies its lifecycle ledger when Files uses a separate
 # authority database. Standalone Files installations have no account saga.
 _external_lifecycle_aliases = None
+
+
+def _windows_path_matches(root, supplied, resolved, *, exact=False):
+    # Windows directories can be case sensitive. Check both sides of a junction.
+    root = ntpath.normpath(root)
+    prefix = root.rstrip(ntpath.sep) + ntpath.sep
+    return all(path == root or (not exact and path.startswith(prefix))
+               for path in (ntpath.normpath(supplied), ntpath.normpath(resolved)))
 
 
 def configure_lifecycle_alias_lookup(lookup):
@@ -254,11 +263,18 @@ class CanonicalCompatibility:
                             inside = target == root if loc['kind'] == 'exact_file' else os.path.commonpath([root, target]) == root
                         except ValueError:
                             inside = False
-                        if not inside:
+                        if not inside or (os.name == "nt" and not _windows_path_matches(
+                                root, filepath, target, exact=loc["kind"] == "exact_file")):
                             continue
                 pattern = row['pattern']
-                if pattern != '*' and not (filepath and (filepath == pattern or filepath.startswith(pattern.rstrip('/') + '/'))):
-                    continue
+                if pattern != '*':
+                    if not filepath:
+                        continue
+                    if os.name == 'nt' and row['location_id'] and os.path.isabs(pattern):
+                        if not _windows_path_matches(pattern, filepath, target):
+                            continue
+                    elif not (filepath == pattern or filepath.startswith(pattern.rstrip('/') + '/')):
+                        continue
                 if row['lifetime'] == 'once':
                     if row['remaining_uses'] != 1:
                         continue

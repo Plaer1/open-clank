@@ -3,7 +3,9 @@ Uses mock imports to avoid loading the full app stack."""
 
 import asyncio
 import sys
-from unittest.mock import MagicMock
+from threading import RLock
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 
@@ -132,11 +134,12 @@ class TestMaybeCompactFourthMessage:
 
         cc.get_context_length = lambda url, model: context_length
         cc._complete_text = _fake_summary
-        cc._update_session_history = lambda *a, **k: None
+        cc._update_session_history = AsyncMock(return_value=True)
         try:
             return asyncio.run(
                 maybe_compact(
-                    session=None,
+                    session=SimpleNamespace(history=list(messages), _history_lock=RLock(),
+                                            model="local-model", endpoint_url="http://local/v1/chat/completions"),
                     endpoint_url="http://local/v1/chat/completions",
                     model="local-model",
                     messages=list(messages),

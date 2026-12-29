@@ -47,6 +47,10 @@ export function shellGraph() {
     for (const target of staticImports(path)) walk(target, path);
   };
   for (const page of PAGES) for (const entry of pageEntries(page)) walk(entry, page);
+  // Include lazily mounted applets and their imports in upgrades too.
+  for (const file of ['copal/clankshop', 'learningDock', 'voiceRecorder']) {
+    walk('/static/js/' + file + '.js', 'lazy applet');
+  }
   return { files: [...seen].sort(), missing };
 }
 

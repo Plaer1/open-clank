@@ -95,20 +95,37 @@ def test_normal_policy_preserves_existing_disabled_tools():
     assert not policy.blocks("bash")
 
 
-def test_strict_native_worker_stays_closed_while_rust_tools_are_projected(monkeypatch, tmp_path):
-    from src import tool_security
+def _policy_registry(monkeypatch, tmp_path, *, alice_is_admin=False):
+    """Give the auth snapshot and SQLite policy store the same disposable identities."""
     from src.openclank.filesystem_registry import FilesystemRootRegistry
 
+    users = {
+        "alice": {"account_id": "test-policy-alice", "is_admin": alice_is_admin},
+        "admin": {"account_id": "test-policy-admin", "is_admin": True},
+    }
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": users}), encoding="utf-8")
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_DB_PATH", str(tmp_path / "policy.db"))
+    registry_path = tmp_path / "roots.json"
+    monkeypatch.setenv("OPEN_CLANK_FILES_REGISTRY", str(registry_path))
+    registry = FilesystemRootRegistry(registry_path)
+    registry.repository.sync_subjects(users)
+    return registry
+
+
+def test_strict_native_worker_stays_closed_while_rust_tools_are_projected(monkeypatch, tmp_path):
+    from src import tool_security
+
+    registry = _policy_registry(monkeypatch, tmp_path, alice_is_admin=True)
     blocked = tool_security.strict_native_agent_tools_blocked("alice")
     assert tool_security.STRICT_NATIVE_MIMO_TOOLS.issubset(blocked)
 
-    registry_path = tmp_path / "roots.json"
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    registry = FilesystemRootRegistry(registry_path)
-    registry.add("alice", str(workspace), "recursive_directory", ["read", "write"])
-    monkeypatch.setenv("OPEN_CLANK_FILES_REGISTRY", str(registry_path))
-    monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda _owner: True)
+    root = registry.add("alice", str(workspace), "recursive_directory", ["read", "write"])
+    registry.assign_visibility("alice", "alice", root["id"], ["read", "write"])
+    assert tool_security.owner_is_admin_or_single_user("alice")
 
     projected = tool_security.brokered_agent_file_tools("alice", str(workspace))
     assert projected == {"read_file", "write_file", "edit_file", "manage_files", "ls", "glob", "grep"}
@@ -127,18 +144,15 @@ def test_strict_native_worker_stays_closed_while_rust_tools_are_projected(monkey
 
 def test_brokered_agent_tools_intersect_non_admin_visibility(monkeypatch, tmp_path):
     from src import tool_security
-    from src.openclank.filesystem_registry import FilesystemRootRegistry
 
-    registry_path = tmp_path / "roots.json"
+    registry = _policy_registry(monkeypatch, tmp_path)
     visible = tmp_path / "visible"
     workspace = visible / "workspace"
     workspace.mkdir(parents=True)
-    registry = FilesystemRootRegistry(registry_path)
     ceiling = registry.add("admin", str(visible), "recursive_directory", ["read", "write"])
     assignment = registry.assign_visibility("admin", "alice", ceiling["id"], ["read", "write"])
     registry.add("alice", str(workspace), "recursive_directory", ["read", "write"])
-    monkeypatch.setenv("OPEN_CLANK_FILES_REGISTRY", str(registry_path))
-    monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda _owner: False)
+    assert not tool_security.owner_is_admin_or_single_user("alice")
 
     assert {"write_file", "edit_file"}.issubset(
         tool_security.brokered_agent_file_tools("alice", str(workspace))
@@ -304,10 +318,11 @@ def test_agent_loop_policy_blocks_disabled_web_tool_call_before_execution(monkey
     assert blocked[0]["exit_code"] == 1
 
 
-def test_executor_policy_backstop_blocks_tools():
+def test_executor_policy_backstop_blocks_tools(monkeypatch, tmp_path):
+    _policy_registry(monkeypatch, tmp_path)
     policy = build_effective_tool_policy(last_user_message="Do not use tools.")
     desc, result = asyncio.run(
-        execute_tool_block(ToolBlock("bash", "echo should-not-run"), tool_policy=policy)
+        execute_tool_block(ToolBlock("bash", "echo should-not-run"), owner="alice", tool_policy=policy)
     )
     assert desc == "bash: BLOCKED"
     assert result["exit_code"] == 1

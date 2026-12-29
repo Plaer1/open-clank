@@ -383,6 +383,7 @@ class ManagedOperationRequest:
     artifacts: Sequence[OperationArtifact] = ()
     options: Mapping[str, Any] = field(default_factory=dict)
     _summary_reuse_witness: Any = field(default=None, repr=False, compare=False)
+    _owns_logging_root: bool = field(default=False, repr=False, compare=False)
 
 
 @dataclass(frozen=True, slots=True)
@@ -1249,6 +1250,7 @@ class ManagedOperationRouter:
             utility=UtilityLifetime(barrier,admission,prepared.owner,account,prepared.request.root_operation_id,
                 prepared.request.idempotency_key,canonical_request_hash(material),auth)
             utility.supervisor=supervisor; utility.owned_send=owned
+            utility.owns_logging_root = prepared.request._owns_logging_root
             await barrier.bind_utility(admission,utility)
             task=asyncio.create_task(self._execute_prepared_lifetime(prepared,utility))
         except BaseException:

@@ -4,6 +4,7 @@ import { get, KEYS } from './storage.js';
 const CORE = [
   ['compaction.auto', 'boolean', 'set-agentCompactionAuto', 'Automatic compaction'],
   ['compaction.prune', 'boolean', 'set-agentCompactionPrune', 'Prune old tool output'],
+  ['compaction.responses_output_floor', 'boolean', 'set-native-compaction-responses-output-floor', 'OpenAI Responses output floor'],
   ['compaction.tail_turns', 'integer', 'set-agentTailTurns', 'Recent turns', 0, 1000],
   ['compaction.preserve_recent_tokens', 'integer', 'set-agentPreserveRecent', 'Recent tokens', 0, 8000000],
   ['compaction.reserved', 'integer', 'set-agentCompactionReserved', 'Compaction reserve', 0, 2000000],

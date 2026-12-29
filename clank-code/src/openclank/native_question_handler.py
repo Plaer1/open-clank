@@ -14,7 +14,8 @@ class NativeQuestionHandler:
     def present(self, turn: Any, event: dict[str, Any], *, authority=None) -> tuple[str, dict]:
         from src.openclank.acp_bridge import PendingQuestion, QuestionHandler
 
-        questions = QuestionHandler._questions(event["questions"])
+        from src.openclank.native_tool_presentation import question_fields
+        questions = QuestionHandler._questions(question_fields(event["questions"]))
         question = PendingQuestion(
             mimo_request_id=event["question_id"],
             mimo_session_id=turn.session.session_id,
@@ -27,6 +28,11 @@ class NativeQuestionHandler:
         )
         if authority is not None:
             question.request_id = "native_o08_question_" + question.request_id
+        previous = self.pending_requests.get(question.request_id)
+        if previous:
+            if previous[0] != turn or previous[1].questions != questions:
+                raise ValueError("Question identity changed")
+            return question.request_id, previous[1].payload()
         self.pending_requests[question.request_id] = (turn, question, authority, event)
         return question.request_id, question.payload()
 

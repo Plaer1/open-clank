@@ -51,6 +51,7 @@ const SPACE_CARD_SELECTOR = [
 ].join(', ');
 
 const SPACE_BLOCKED_SELECTOR = [
+  'canvas[tabindex]',
   'button',
   'a',
   'input',

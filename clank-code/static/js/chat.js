@@ -1,3 +1,4 @@
+import { mountSideChat } from './sideChat.js';
 import { registerChatChange } from './chatChangeStats.js';
 import { mediaResultButton, resourceResultButton, createCapturedHtmlPreview, capturedResourceButton } from './chatRenderer.js';
 import { mountChatStopControl, stopChatWork } from './chatStopControl.js';
@@ -612,6 +613,8 @@ import {
   const STALE_LOCAL_STREAM_MS = 30000;
 
   const _questionRevisions = new Map();
+  const _permissionRevisions = new Map();
+  const _bumpPermissionRevision = sid => _permissionRevisions.set(sid, (_permissionRevisions.get(sid) || 0) + 1);
   let _sessionStateRestoreSeq = 0;
   const _bumpQuestionRevision = sid => _questionRevisions.set(sid, (_questionRevisions.get(sid) || 0) + 1);
   const _sessionStateKey = (kind, sessionId) => (kind === 'permission' || kind === 'caption') && _inputOwner
@@ -620,10 +623,12 @@ import {
   function _storeSessionState(kind, sessionId, value) {
     if (!sessionId || !value) return;
     if (kind === 'question') _bumpQuestionRevision(sessionId);
+    if (kind === 'permission') _bumpPermissionRevision(sessionId);
     try { sessionStorage.setItem(_sessionStateKey(kind, sessionId), JSON.stringify(value)); } catch (_) {}
   }
   function _clearSessionState(kind, sessionId) {
     if (kind === 'question') _bumpQuestionRevision(sessionId);
+    if (kind === 'permission') _bumpPermissionRevision(sessionId);
     try { sessionStorage.removeItem(_sessionStateKey(kind, sessionId)); } catch (_) {}
   }
   function _readSessionState(kind, sessionId) {
@@ -647,7 +652,7 @@ import {
     if (_readSessionState('permission', sessionId)?.request_id === requestId) {
       _clearSessionState('permission', sessionId);
     }
-    for (const card of document.querySelectorAll('#chat-history .permission-card[data-request-id]')) {
+    for (const card of document.querySelectorAll('.permission-card[data-request-id]')) {
       if (card.dataset.sessionId === sessionId && card.dataset.requestId === requestId) {
         card.dismissPermission?.(message);
       }
@@ -711,7 +716,7 @@ import {
     const navToken = sessionModule.getSessionNavigationToken();
     const questionRevision = _questionRevisions.get(sessionId) || 0;
     _renderPlanDock(_readSessionState('plan', sessionId));
-    const permissionAtStart = JSON.stringify(_readSessionState('permission', sessionId));
+    const permissionRevision = _permissionRevisions.get(sessionId) || 0;
     try {
       const response = await fetch(`${API_BASE}/api/session/${encodeURIComponent(sessionId)}/mimo-state?refresh=true`, {
         credentials: 'same-origin',
@@ -720,20 +725,23 @@ import {
       const state = response.ok ? await response.json() : null;
       if (seq !== _sessionStateRestoreSeq || _inputOwner !== owner || sessionModule.getCurrentSessionId() !== sessionId ||
           sessionModule.getSessionNavigationToken() !== navToken) return;
-      if (owner && state && Object.hasOwn(state, 'pending_permission') &&
-          JSON.stringify(_readSessionState('permission', sessionId)) === permissionAtStart) {
+      const permission = _readSessionState('permission', sessionId);
+      if (state && Object.hasOwn(state, 'pending_permission') && owner &&
+          (_permissionRevisions.get(sessionId) || 0) === permissionRevision) {
+        // A live answer or changed offer during this fetch wins over the readback.
         const pending = state.pending_permission;
-        const previous = _readSessionState('permission', sessionId);
-        const live = pending?.request_id && pending.session_id === sessionId;
-        if (previous?.request_id && (!live || pending.request_id !== previous.request_id)) {
-          _closePermissionCard(sessionId, previous.request_id, 'This approval is no longer pending.');
-        }
-        if (live) {
-          _storeSessionState('permission', sessionId, {
-            ...pending, approval_run_id: pending.approval_run_id ||
-              (pending.request_id === previous?.request_id ? previous.approval_run_id : undefined),
-          });
-          chatRenderer.renderPermissionCard(pending, sessionId, { restored: true });
+        if (pending === null || (pending?.request_id && pending.session_id === sessionId)) {
+          if (permission?.request_id && permission.request_id !== pending?.request_id) {
+            _closePermissionCard(sessionId, permission.request_id, 'This request is no longer pending.');
+          }
+          if (pending && !(pending.request_id === permission?.request_id &&
+              Number.isSafeInteger(permission.revision) &&
+              (!Number.isSafeInteger(pending.revision) || pending.revision < permission.revision))) {
+            const restored = pending.request_id === permission?.request_id
+              ? { approval_run_id: permission.approval_run_id, ...pending } : pending;
+            _storeSessionState('permission', sessionId, restored);
+            chatRenderer.renderPermissionCard(restored, sessionId, { restored: true });
+          }
         }
       }
       if (state?.plan_state) _setStoredPlan(state.plan_state, sessionId);
@@ -1055,6 +1063,7 @@ import {
    */
   export function init(apiBase) {
     API_BASE = apiBase;
+    mountSideChat(sessionModule, () => captureContinuityScope().workspace);
     if (!_authContextSeen) {
       const bootOwner = String(document.body?.dataset?.accountId || globalThis.currentAccountId || '');
       if (bootOwner !== _inputOwner) {
@@ -1087,6 +1096,7 @@ import {
     document.addEventListener('openclank:auth-context-changed', (event) => {
       _cancelSuggestion(); _suggestionSeen = '';
       _authContextSeen = true;
+      ++_sessionStateRestoreSeq;
       const previousOwner = _inputOwner;
       _inputOwner = String(event.detail?.accountId || '');
       if (previousOwner && previousOwner !== _inputOwner) inputDelivery.clearOwnerReceipts(localStorage, previousOwner);
@@ -1108,16 +1118,16 @@ import {
     window.addEventListener('online', reconcileQueue);
     window.addEventListener('pageshow', reconcileQueue);
     document.addEventListener('visibilitychange', reconcileQueue);
-    const refreshCurrentApproval = () => {
+    const refreshCurrentInteraction = () => {
       const sid = sessionModule.getCurrentSessionId();
       if (sid && !document.hidden && _inputOwner) void restoreSessionState(sid);
     };
-    window.addEventListener('online', refreshCurrentApproval);
-    window.addEventListener('pageshow', refreshCurrentApproval);
-    document.addEventListener('visibilitychange', refreshCurrentApproval);
-    const approvalBroadcast = typeof BroadcastChannel === 'function' ? new BroadcastChannel('openclank-approval-settled') : null;
-    if (approvalBroadcast) approvalBroadcast.onmessage = ({ data }) => {
-      if (data?.account === _inputOwner && data.sessionId === sessionModule.getCurrentSessionId()) refreshCurrentApproval();
+    window.addEventListener('online', refreshCurrentInteraction);
+    window.addEventListener('pageshow', refreshCurrentInteraction);
+    document.addEventListener('visibilitychange', refreshCurrentInteraction);
+    const interactionBroadcast = typeof BroadcastChannel === 'function' ? new BroadcastChannel('openclank-approval-settled') : null;
+    if (interactionBroadcast) interactionBroadcast.onmessage = ({ data }) => {
+      if (data?.account === _inputOwner && data.sessionId === sessionModule.getCurrentSessionId()) refreshCurrentInteraction();
     };
     reconcileQueue();
     window.addEventListener('workspace-change', reloadComposerQueue);
@@ -1127,8 +1137,11 @@ import {
     document.addEventListener('odysseus:interactive-resolved', (event) => {
       const detail = event.detail || {};
       if (!detail.sessionId || !['question','permission'].includes(detail.kind) || !detail.requestId) return;
-      if (detail.kind === 'permission' && detail.submitted && _inputOwner) {
-        approvalBroadcast?.postMessage({ account: _inputOwner, sessionId: detail.sessionId });
+      // Workshop can answer before chat has stored any local card.
+      if (detail.kind === 'permission') _bumpPermissionRevision(detail.sessionId);
+      // Ask other tabs to re-read host state. Never share answers or choice text.
+      if (_inputOwner && (detail.kind === 'question' || detail.submitted)) {
+        interactionBroadcast?.postMessage({ account: _inputOwner, sessionId: detail.sessionId });
       }
       const current = _readSessionState(detail.kind, detail.sessionId);
       if (!current || (current.request_id !== detail.requestId &&

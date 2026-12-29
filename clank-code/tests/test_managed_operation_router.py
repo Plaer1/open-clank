@@ -847,3 +847,70 @@ def test_photo_preflight_reports_selected_route_failure_without_substitution(ope
         db.get(ProviderConnection, "photo-image").enabled = False
         db.commit()
     assert check()["unconfigured_reason"] == "route_unavailable"
+
+
+@pytest.mark.parametrize("root, owns, expected", [
+    (None, False, True), ("foreground", False, False), ("lesson", True, True),
+])
+def test_pooled_logging_ownership(monkeypatch, root, owns, expected):
+    from types import SimpleNamespace
+    from src.openclank import managed_protocol, modality_facade
+    from src.openclank.mimo_supervisor import MimoSupervisor
+
+    events = []
+
+    async def issue(payload, *, utility):
+        assert utility.owns_logging_root is expected
+        events.append("send")
+        raise RuntimeError("fixture send failed")
+
+    worker = object.__new__(MimoSupervisor)
+    worker._client = SimpleNamespace(execute_managed_operation=issue)
+    worker._managed_callbacks = SimpleNamespace(
+        register_logging_operation=lambda key, context: events.append(("start", key, context["incognito"])),
+        finish_logging_operation=lambda key: events.append(("finish", key)),
+    )
+    monkeypatch.setattr(worker, "is_alive", lambda: True)
+    monkeypatch.setattr(managed_protocol, "validate_engine_method_request", lambda method, data: data)
+
+    async def execute(request):
+        assert request._owns_logging_root is expected
+        key = request.root_operation_id
+        with pytest.raises(RuntimeError, match="fixture send failed"):
+            await worker.execute_cancellable_operation(
+                {"rootOperationID": key, "operation": request.operation, "options": request.options},
+                utility=SimpleNamespace(owns_logging_root=request._owns_logging_root),
+            )
+        assert events == ([("start", key, True), "send", ("finish", key)] if expected else ["send"])
+        return SimpleNamespace(state="complete", output={"text": "done"})
+
+    monkeypatch.setattr(modality_facade, "get_operation_router", lambda: SimpleNamespace(execute=execute))
+    asyncio.run(modality_facade.complete_text(
+        owner="alice", messages=[], model_route_id="route", root_operation_id=root,
+        owns_logging_root=owns, options={"incognito": True},
+    ))
+
+
+def test_managed_receipt_retains_dispatch_identity_and_loss_on_replay(tmp_path):
+    from types import SimpleNamespace
+    from core.stats_models import StatsEvent
+    from services.stats.ledger import capture_operation_result
+    from src.openclank.operation_router import ManagedOperationResult
+
+    engine = create_engine(f"sqlite:///{tmp_path / 'receipts.db'}")
+    StatsEvent.metadata.create_all(engine)
+    result = ManagedOperationResult(
+        operation_id="op", root_operation_id="root", operation="chat.complete",
+        state="complete", committed=True, replayed=False, model_route_id="route",
+        connection_id="connection", billing_lane="local", output={}, artifacts=(),
+        usage={"input_tokens": 30, "output_tokens": 5},
+        covered_dispatch_ids=("dispatch",), loss_reasons=("truncated",),
+    )
+    with sessionmaker(bind=engine)() as db:
+        for _ in range(2):
+            capture_operation_result(db, SimpleNamespace(owner="alice", purpose="utility"), result)
+            db.commit()
+        event = db.query(StatsEvent).one()
+        assert event.event_metadata["covered_dispatch_ids"] == ["dispatch"]
+        assert event.event_metadata["loss_reasons"] == ["truncated"]
+        assert (event.input_tokens, event.output_tokens) == (30, 5)

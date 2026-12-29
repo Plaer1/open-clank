@@ -211,3 +211,16 @@ def test_reasoning_profiles_do_not_double_charge_or_drop_reasoning(tmp_path):
     assert amounts["output_tokens"] == 20 and amounts["reasoning_tokens"] == 10
     included = InclusionProfile("reason-v2", frozenset({"output_tokens", "reasoning_tokens"}), output_includes_reasoning=True, reasoning_billing="included_in_output")
     assert not any(p.category == "reasoning_tokens" and p.state == "estimated" for p in price_event(event, db.query(StatsPriceSchedule).all(), inclusion_profile=included))
+
+
+def test_weighted_input_cache_rate_counts_each_nested_write_once(tmp_path):
+    profile, large = _cache_fixture(_db(tmp_path))
+    small = _event(input_tokens=10, cache_read_tokens=9, cache_write_tokens=1,
+                   cache_read_tokens_state="reported", cache_write_tokens_state="reported")
+    rate = cache_rate([large, small], inclusion_profile=profile)
+    assert rate["weighted_input"]["value"] == "49/110"
+    small.cache_write_tokens_state = "unavailable"
+    assert cache_rate([large, small], inclusion_profile=profile)["state"] == "unavailable"
+    separate = InclusionProfile("separate", profile.included_categories)
+    large.cache_write_tokens_state = "unavailable"
+    assert cache_rate([large], inclusion_profile=separate)["weighted_input"]["state"] == "unavailable"

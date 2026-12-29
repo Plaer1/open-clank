@@ -1,7 +1,7 @@
 import { clearGcfSessionViews } from './gcf-session-view'
 import BUILTIN_COMPACTION_INSTRUCTIONS from "../agent/prompt/compaction.txt"
 import { createHash } from "node:crypto"
-import type { MaintenanceWireCandidate } from "./context-inspection"
+import { projectedTokens, type MaintenanceWireCandidate } from "./context-inspection"
 import { BusEvent } from "@/bus/bus-event"
 import { Bus } from "@/bus"
 import * as Session from "./session"
@@ -170,6 +170,18 @@ export function buildFileManifest(messages: MessageV2.WithParts[], env: { worktr
   ].join("\n")
 }
 
+// Reserve one recent-tail budget as headroom for the next user turn.
+// Check only this finished dispatch, never cumulative session usage.
+export function pauseDue(info: MessageV2.Assistant, sessionID:SessionID, model:Provider.Model, cfg:Config.Info) {
+  if (cfg.compaction?.auto === false || info.sessionID !== sessionID || info.modelID !== model.id ||
+      info.providerID !== model.providerID || info.error || info.summary || info.finish !== "stop" ||
+      !info.time.completed || !info.metadata?.mainContext) return false
+  const threshold = usable({cfg,model})
+  const used = info.tokens.total || info.tokens.input + info.tokens.output + info.tokens.cache.read + info.tokens.cache.write
+  return threshold > 0 && Number.isSafeInteger(used) && used >= threshold - Math.min(
+    preserveRecentBudgetFor(cfg,model), Math.floor(threshold/10))
+}
+
 export function groupByApiRound(messages: MessageV2.WithParts[]) {
   return messages.reduce<MessageV2.WithParts[][]>((rounds, message) => {
     if (message.info.role === "user" || rounds.length === 0) {
@@ -204,22 +216,32 @@ export function shrinkLargeToolResults(messages: MessageV2.WithParts[]) {
   )
 }
 
-export const buildTail = Effect.fn("SessionCompaction.buildTail")(function* (input: {
-  messages: MessageV2.WithParts[]
+type TailBudget = {
   model: Provider.Model
-  budget?: number
   languageProvider?: string
+  sessionID?: SessionID
+  responsesOutputFloor?: boolean
+}
+
+async function tailTokens(messages: MessageV2.WithParts[], input: TailBudget) {
+  const wire = await MessageV2.toModelMessages(messages, input.model, { languageProvider: input.languageProvider })
+  return projectedTokens(wire, messages, {
+    sessionID: input.sessionID, providerID: input.model.providerID, modelID: input.model.id,
+    responses: input.model.api.npm === "@ai-sdk/openai" && input.languageProvider === "openai.responses",
+    floor: input.responsesOutputFloor,
+  }, Token.estimate)
+}
+
+export const buildTail = Effect.fn("SessionCompaction.buildTail")(function* (input: TailBudget & {
+  messages: MessageV2.WithParts[]
+  budget?: number
 }) {
   const rounds = groupByApiRound(input.messages)
   const kept: MessageV2.WithParts[][] = []
   let used = 0
   for (let i = rounds.length - 1; i >= 0; i--) {
     const round = shrinkLargeToolResults(rounds[i])
-    const cost = Token.estimate(
-      JSON.stringify(yield* Effect.promise(() => MessageV2.toModelMessages(round, input.model, {
-        languageProvider: input.languageProvider,
-      }))),
-    )
+    const cost = yield* Effect.promise(() => tailTokens(round, input))
     if (used + cost > (input.budget ?? COMPACTION_TAIL_BUDGET)) break
     kept.unshift(round)
     used += cost
@@ -276,6 +298,7 @@ export interface Interface {
   }) => Effect.Effect<boolean>
   readonly process: (input: {
     parentID: MessageID
+    settledAssistantID?: MessageID
     messages: MessageV2.WithParts[]
     sessionID: SessionID
     auto: boolean
@@ -285,6 +308,7 @@ export interface Interface {
     requestContext?: import("./llm").StreamInput["requestContext"]
   }) => Effect.Effect<"continue" | "stop" | "text-repeat">
   readonly create: (input: {
+    idle?: boolean
     sessionID: SessionID
     agent: string
     model: { providerID: ProviderID; modelID: ModelID }
@@ -326,6 +350,7 @@ export const layer: Layer.Layer<
 
     type ProcessInput = {
       parentID: MessageID
+      settledAssistantID?: MessageID
       messages: MessageV2.WithParts[]
       sessionID: SessionID
       auto: boolean
@@ -351,6 +376,10 @@ export const layer: Layer.Layer<
       const boundaryUser = parent.info
       const compactionPart = parent.parts.find((part): part is MessageV2.CompactionPart => part.type === "compaction")
       progress.boundary = compactionPart !== undefined
+      if (input.settledAssistantID && input.messages[parentIdx-1]?.info.id !== input.settledAssistantID) {
+        yield* session.removeMessage({sessionID: input.sessionID, messageID: input.parentID})
+        return "stop" as const
+      }
       const promptConfig = yield* session.resolvePrompt({ sessionID: input.sessionID })
       const userMessage = {
         ...parent.info,
@@ -439,11 +468,12 @@ export const layer: Layer.Layer<
       const rounds = groupByApiRound(history)
       const eligible = compactionPart && !input.overflow ? rounds.slice(Math.max(1, rounds.length - Math.max(0, tailTurnsFor(cfg)))).flat() : []
       const languageProvider = (yield* provider.getLanguage(parentModel)).provider
-      const retained = yield* buildTail({ messages: eligible, model: parentModel, budget, languageProvider })
+      const tailBudget = { model: parentModel, languageProvider, sessionID: input.sessionID,
+        responsesOutputFloor: cfg.compaction?.responses_output_floor }
+      const retained = yield* buildTail({ messages: eligible, budget, ...tailBudget })
       const retainedIndex = retained.length ? history.findIndex((item) => item.info.id === retained[0].info.id) : history.length
       const head = history.slice(0, retainedIndex < 0 ? history.length : retainedIndex)
-      const retainedCost = retained.length ? Token.estimate(JSON.stringify(yield* Effect.promise(() =>
-        MessageV2.toModelMessages(retained, parentModel, { languageProvider })))) : 0
+      const retainedCost = retained.length ? yield* Effect.promise(() => tailTokens(retained, tailBudget)) : 0
       const msgs = structuredClone(input.overflow ? shrinkLargeToolResults(head) : head)
       yield* plugin.trigger("experimental.chat.messages.transform", {}, { messages: msgs })
       // Only one unchanged host-attested text part and the fixed compiler
@@ -618,9 +648,8 @@ export const layer: Layer.Layer<
         const arrived = current.slice(boundaryIndex + 1).filter((message) => message.info.id !== msg.id)
         const tail = yield* buildTail({
           messages: arrived,
-          model: parentModel,
+          ...tailBudget,
           budget: Math.max(0, budget - retainedCost),
-          languageProvider,
         })
         const keptIndex = tail.length ? arrived.findIndex((item) => item.info.id === tail[0].info.id) : arrived.length
         const omitted = arrived.slice(0, keptIndex < 0 ? arrived.length : keptIndex)
@@ -695,7 +724,7 @@ export const layer: Layer.Layer<
         progress.projected = true
       }
 
-      if (outcome === "continue" && input.auto && !hasArrivedUser) {
+      if (outcome === "continue" && input.auto && !input.settledAssistantID && !hasArrivedUser) {
         const info = yield* provider.getProvider(userMessage.model.providerID)
         if (
           (yield* plugin.trigger(
@@ -794,7 +823,7 @@ export const layer: Layer.Layer<
           }} : {}),
         })
       }
-      return outcome
+      return outcome === "continue" ? "continue" as const : "stop" as const
     })
 
     // A failed compaction leaves no boundary. `rollback` covers the outcomes
@@ -843,6 +872,7 @@ export const layer: Layer.Layer<
     })
 
     const create = Effect.fn("SessionCompaction.create")(function* (input: {
+      idle?: boolean
       sessionID: SessionID
       agent: string
       model: { providerID: ProviderID; modelID: ModelID }
@@ -857,6 +887,7 @@ export const layer: Layer.Layer<
         id: MessageID.ascending(),
         role: "user",
         model: input.model,
+        ...(input.idle ? {metadata:{idleCompaction:1}} : {}),
         sessionID: input.sessionID,
         agentID: input.agentID ?? undefined,
         agent: input.agent,
@@ -870,6 +901,7 @@ export const layer: Layer.Layer<
         auto: input.auto,
         overflow: input.overflow,
       })
+      if (input.idle) return msg.id
       // Boundary-insert path also drops effective context from the model's
       // view — publish Compacted so downstream caches (cron sentinel etc)
       // reset on their side too. Same event shape as processCompaction.

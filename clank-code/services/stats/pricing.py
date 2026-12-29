@@ -392,12 +392,28 @@ def cache_rate(events: Iterable[StatsEvent], *, inclusion_profile: InclusionProf
     elif inclusion_profile is None:
         return {"value": None, "state": "unavailable", "formula_revision": "s03-cache-v1", "reason": "missing_inclusion_profile"}
     values = []
+    writes = 0
+    complete = True
+    estimated_write = False
     for item in (resolved if profiles is not None else ((event, inclusion_profile) for event in events)):
         _check_pricing_interrupt(cancel_event, deadline)
         event, event_profile = item
         normalized = _normalized_counts(event, event_profile)
         read, read_state, _ = normalized["cache_read_tokens"]
-        _raw_input, _raw_state, _ = normalized["input_tokens"]
+        write, write_state, _ = normalized["cache_write_tokens"]
+        if write_state == "not_applicable" and write in (None, 0):
+            write = 0
+        elif write is None or write_state not in {"reported", "estimated"}:
+            complete = False
+        else:
+            writes += write
+            estimated_write |= write_state == "estimated"
+        provenance = (event.event_metadata or {}).get("metric_provenance") or {}
+        covered = [(provenance.get(key) or {}).get("covered_dispatch_ids")
+                   for key in ("input_tokens", "cache_read_tokens", "cache_write_tokens")
+                   if key != "cache_write_tokens" or write_state != "not_applicable"]
+        if any(ids != covered[0] for ids in covered):
+            complete = False
         uncached, input_state, _ = normalized["input_tokens"]
         if read is None or uncached is None or read_state not in {"reported", "estimated"} or input_state not in {"reported", "estimated"}:
             return {"value": None, "state": "unavailable", "formula_revision": "s03-cache-v1", "reason": "missing_typed_measurement"}
@@ -407,7 +423,14 @@ def cache_rate(events: Iterable[StatsEvent], *, inclusion_profile: InclusionProf
     denominator = sum(read + uncached for read, uncached, _estimated in values)
     ratio = Fraction(sum(read for read, _uncached, _estimated in values), denominator) if denominator else None
     estimated = any(_estimated for _read, _uncached, _estimated in values)
-    return {"value": None if ratio is None else (str(ratio.numerator) if ratio.denominator == 1 else f"{ratio.numerator}/{ratio.denominator}"), "state": "estimated" if estimated and denominator else "reported" if denominator else "unavailable", "formula_revision": "s03-cache-v1"}
+    # v1 excludes writes. Preserve it for existing API consumers and expose
+    # the token-weighted share of all input with writes counted exactly once.
+    total = denominator + writes
+    weighted = Fraction(sum(row[0] for row in values), total) if total and complete else None
+    share = {"value": str(weighted) if weighted is not None else None,
+             "state": "unavailable" if weighted is None else "estimated" if estimated or estimated_write else "reported",
+             "formula_revision": "weighted-cache-input-v2"}
+    return {"weighted_input": share, "value": None if ratio is None else (str(ratio.numerator) if ratio.denominator == 1 else f"{ratio.numerator}/{ratio.denominator}"), "state": "estimated" if estimated and denominator else "reported" if denominator else "unavailable", "formula_revision": "s03-cache-v1"}
 
 
 def cache_counterfactual(events: Iterable[StatsEvent], schedules: Iterable[StatsPriceSchedule], *, inclusion_profile: InclusionProfile | None = None, profiles: Mapping[str, InclusionProfile] | None = None, cancel_event=None, deadline=None) -> dict:

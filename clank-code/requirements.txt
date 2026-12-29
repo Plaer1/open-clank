@@ -33,6 +33,8 @@ Pygments
 nh3
 # Calendar .ics import/export (routes/calendar_routes.py).
 icalendar
+fsrs>=6,<7
+tzdata; sys_platform == "win32"
 # Recurrence rule expansion for calendar events (routes/calendar_routes.py).
 # Imported directly as dateutil.rrule — make it explicit even though caldav
 # pulls it in transitively.

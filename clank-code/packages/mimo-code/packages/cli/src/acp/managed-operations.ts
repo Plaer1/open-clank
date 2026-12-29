@@ -715,6 +715,20 @@ async function executeRemote(
       }
       messages = request.input.messages
     }
+    const cache = request.options.learningCache
+    if (cache !== undefined) {
+      const supported = model.api.npm === "@ai-sdk/anthropic" ||
+        (model.api.npm === "@openrouter/ai-sdk-provider" && /claude|anthropic/.test(model.api.id))
+      if (!supported || (cache !== "short" && cache !== "long" && cache !== "off")) {
+        throw new ManagedOperationError("invalid_request", "This model cannot apply the selected cache policy")
+      }
+      // Never change the shared catalogue model or carry a prior role's cache breakpoints.
+      if (cache !== "off") {
+        messages = ProviderTransform.message(structuredClone(messages), {
+          ...model, cachePromptTTL: cache === "long" ? "1h" : "5m",
+        }, {})
+      }
+    }
     const snapshot = request.options.modelRequestOptions
     let selectedOptions: ReturnType<typeof ProviderTransform.providerOptions> | undefined
     if (snapshot !== undefined) {
@@ -777,6 +791,7 @@ async function executeRemote(
     } else {
       response = await generateText({
         ...common,
+        ...(messages[0]?.role === "system" ? { instructions: messages[0], messages: messages.slice(1) } : {}),
         ...(Number.isSafeInteger(request.input.maxOutputTokens)
           ? { maxOutputTokens: Number(request.input.maxOutputTokens) }
           : {}),
@@ -878,9 +893,15 @@ async function executeRemote(
     const audio = inputArtifacts.get("audio") ?? [...inputArtifacts.values()][0]
     if (!audio) throw new ManagedOperationError("missing_artifact", "audio.transcribe requires audio")
     const transcriptionModel = await runtime.getTranscription(model, scope)
+    const language = request.input.language
+    if (language && language !== "auto" && (typeof language !== "string" || !/^[a-z]{2,3}(-[a-z0-9]{2,8})?$/i.test(language)))
+      throw new ManagedOperationError("invalid_request", "Invalid transcription language")
     const response = await experimental_transcribe({
       model: transcriptionModel,
       audio: audio.data,
+      ...(typeof language === "string" && language && language !== "auto"
+        ? { providerOptions: { [route.providerID]: { language } } } : {}),
+      abortSignal: callerAbortSignal,
       maxRetries: 0,
     })
     return { output: { text: response.text }, artifacts: [], ...sdkUsageEvidence((response as unknown as {usage?:unknown}).usage, scope, "sdk-category-unknown-v1", dispatchOffset) }

@@ -61,6 +61,7 @@ class El {
   remove() { this.parent.children = this.parent.children.filter(c => c !== this) }
   scrollIntoView() {}
   focus() { focused = this }
+  contains(node) { return this.all(e => e === node).length > 0 }
   all(p, o = []) { if (p(this)) o.push(this); this.children.forEach(c => c.all(p, o)); return o }
   querySelectorAll(sel) {
     return this.all(e => sel.includes('data-request-id') ?
@@ -70,17 +71,22 @@ class El {
 }
 let focused = null
 const chat = new El('div')
-const doc = { getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {} }
+const workshop = new El('div')
+const doc = {
+  get activeElement() { return focused },
+  getElementById: () => chat, createElement: t => new El(t), dispatchEvent() {},
+  querySelectorAll: selector => [...chat.querySelectorAll(selector), ...workshop.querySelectorAll(selector)],
+}
 const renderer = (fetch, watchControlStop) => new Function('document', 'exactOperationDetails',
   'hasAdditionalOperationDetails', 'verifiedOperationExplanation', 'window', 'console', 'FormData',
   'approvalChoices', 'approvalReview', 'fetch', 'watchControlStop', 'CustomEvent',
-  `${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, exactOperationDetails,
+  `const permissionSubmissions = new Set(); ${helperSrc}; ${cardSrc}; return renderPermissionCard`)(doc, exactOperationDetails,
   hasAdditionalOperationDetails, async () => null, {}, console, class { append() {} },
   approvalChoices, approvalReview, fetch, watchControlStop, class {})
 const render = renderer()
 const buttons = c => c.all(e => e.tag === 'button')
 
-const card = render({ request_id: 'r1', permission_type: T, detail: { summary: text256, args: {} } }, 's1')
+const card = render({ request_id: 'r1', options: ['once', 'reject'], permission_type: T, detail: { summary: text256, args: {} } }, 's1')
 assert.ok(card.textContent.includes('Desktop control') && !card.textContent.includes(T))
 assert.ok(card.textContent.includes(text256))
 assert.ok(card.textContent.includes('This acts on your real desktop. Effects are not verified automatically.'))
@@ -95,21 +101,34 @@ assert.ok(desktopGrant.textContent.includes('Consent required for this window.')
 const evil = render({ request_id: 'r2', permission_type: T, detail: { summary: '<img src=x onerror=alert(1)>' } }, 's1')
 assert.ok(evil.textContent.includes('<img src=x onerror=alert(1)>'))
 assert.equal(evil.all(e => e.tag === 'img').length, 0)
-const none = render({ request_id: 'r3', permission_type: T, detail: {} }, 's1')
+const none = render({ request_id: 'r3', options: ['once', 'reject'], permission_type: T, detail: {} }, 's1')
 assert.deepEqual(buttons(none).map(b => b.textContent), ['Reject'])
 assert.ok(none.textContent.includes('Details unavailable'))
 
 // Old cards lacking server limits never gain remembered choices on restore.
 const other = render({ request_id: 'r4', permission_type: 'edit', detail: { filepath: '/a/b' } }, 's1')
-assert.deepEqual(buttons(other).map(b => b.textContent), ['Yes once', 'No'])
+assert.deepEqual(buttons(other).map(b => b.textContent), ['Reload'])
+assert.deepEqual(buttons(evil).map(b => b.textContent), ['Reload'])
+assert.deepEqual(approvalChoices({ choices: {}, options: ['once'] }, {}), [])
+const changed = render({ request_id: 'r4', permission_type: 'edit', options: ['once', 'reject'] }, 's1')
+assert.deepEqual(buttons(changed).map(b => b.dataset.optionId), ['once', 'reject'])
+buttons(changed)[0].focus()
+const narrowed = render({ request_id: 'r4', permission_type: 'edit', options: ['reject'], revision: 2 }, 's1', { restored: true })
+assert.equal(focused, buttons(narrowed)[0])
+assert.equal(render({ request_id: 'r4', permission_type: 'edit', options: ['once'], revision: 1 }, 's1'), narrowed)
+assert.equal(changed.isConnected, false)
+assert.deepEqual(buttons(narrowed).map(b => b.dataset.optionId), ['reject'])
+assert.deepEqual(approvalChoices({ choices: [], options: ['once'] }, {}), [])
+assert.deepEqual(approvalChoices({ options: ['chat', 'workspace', 'always'] }, {}), [])
 assert.ok(other.textContent.includes('Review a file edit'))
 assert.ok(!other.textContent.includes('Effect details unavailable'))
 
-const skill = { request_id: 'native_perm_skill', permission_type: 'skill', once_or_reject: true,
+const skill = { request_id: 'native_perm_skill', permission_type: 'skill', choices: ['once', { id: 'always', scope: 'alice · skill · compose.verify' }, 'reject'],
   remember_skill: 'compose.verify', approval_account: 'alice', detail: { tool: 'skill', patterns: ['compose.verify'] } }
 const persistent = render(skill, 's1')
-assert.deepEqual(buttons(persistent).map(b => b.textContent), ['Yes once', 'No'])
-assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Yes once', 'No'])
+assert.deepEqual(buttons(persistent).map(b => b.textContent),
+  ['Yes once', 'Yes foreveralice · skill · compose.verify · Across this account until revoked', 'Reject'])
+assert.deepEqual(buttons(render({...skill, request_id: 'native_perm_shop'}, 's1', { onceOrReject: true })).map(b => b.textContent), ['Yes once', 'Reject'])
 
 const mixed = {
   request_id: 'shell_perm_mixed', session_id: 's1', permission_type: 'shell',
@@ -148,7 +167,7 @@ assert.equal(sudo, null)
 const elevated = render({
   ...mixed, request_id: 'shell_perm_elevated',
   detail: { ...mixed.detail, destructive_actions: ['privilege'] },
-  options: ['once', 'chat', 'always', 'reject'],
+  choices: ['once', { id: 'chat', scope: 'Exact operation · aaaaaaaaaaaa' }, { id: 'always', scope: 'Exact operation · aaaaaaaaaaaa' }, 'reject'],
 }, 's1')
 assert.deepEqual(buttons(elevated).map(b => b.dataset.optionId), ['once', 'reject'])
 assert.ok(elevated.textContent.includes('trusted local terminal'))
@@ -217,7 +236,7 @@ assert.equal(tick, null); assert.equal(buttons(stopChat).length, 0)
 // the Allow answer on a control card restarts the watch with the long window; Reject does not
 const spy = []
 const renderSpy = renderer(async () => ({ ok: true, status: 200, json: async () => ({}) }), (f, n) => spy.push(n))
-const ac = renderSpy({ request_id: 'r9', permission_type: T, detail: { summary: 'Click left at (1, 2)' } }, 's9')
+const ac = renderSpy({ request_id: 'r9', options: ['once', 'reject'], permission_type: T, detail: { summary: 'Click left at (1, 2)' } }, 's9')
 assert.deepEqual(spy, [undefined], 'card render starts the watch')
 const allow = buttons(ac).find(b => b.textContent.includes('Allow once')); allow.L.click(); await settle()
 assert.deepEqual(spy, [undefined, 15])
@@ -232,4 +251,97 @@ once.L.click(); once.L.click(); await settle()
 assert.equal(resolveCalls, 1, 'a pending answer suppresses duplicate clicks')
 assert.ok(stale.textContent.includes('This approval is unavailable'))
 assert.deepEqual(buttons(stale), [])
+let release
+let submissions = 0
+const shared = renderer(() => new Promise(resolve => { submissions++; release = resolve }))
+const offer = { ...mixed, request_id: 'shared', choices: ['once', {id:'workspace',scope:'This workspace'}, 'reject'] }
+const main = shared(offer, 's1')
+const shop = shared(offer, 's1', { container: workshop, restored: true })
+const saving = buttons(shop)[1].L.click()
+await buttons(main)[0].L.click()
+assert.equal(submissions, 1)
+release({ ok: true, json: async () => ({ ok: true, remembered_scope: 'workspace' }) })
+await saving
+assert.equal(shop.dataset.permissionReceipt, 'true')
+assert.deepEqual(buttons(main), [])
+assert.equal(shared({ ...offer, choices: ['reject'] }, 's1', { container: workshop }), shop)
+const stopped = shared({ ...offer, request_id: 'stopped' }, 's1')
+const late = buttons(stopped)[0].L.click()
+stopped.dismissPermission('The turn was stopped.')
+release({ ok: true, json: async () => ({ remembered_scope: 'workspace' }) })
+await late
+assert.ok(stopped.textContent.includes('The turn was stopped.'))
+assert.equal(stopped.dataset.permissionReceipt, undefined)
+const old = shared({ ...offer, request_id: 'changing', revision: 1 }, 's1')
+shared({ ...offer, request_id: 'changing', revision: 2 }, 's1', { container: workshop })
+await buttons(old)[0].L.click()
+assert.equal(submissions, 2, 'stale view never submitted')
+const refreshed = shared({ ...offer, request_id: 'changing', revision: 2 }, 's1')
+assert.equal(buttons(refreshed).length, 3)
+const replacedSubmission = buttons(refreshed)[0].L.click()
+const replacement = shared({ ...offer, request_id: 'changing', revision: 3, choices: ['reject'] }, 's1')
+release({ ok: false, status: 409 })
+await replacedSubmission
+assert.deepEqual(buttons(replacement).map(b => b.dataset.optionId), ['reject'])
+assert.deepEqual(approvalChoices({ options: ['once', {id:'always',scope:'Legacy'}, 'reject'] }, {})
+  .map(c => c.id), ['once', 'reject'])
+assert.ok(shop.textContent.includes('Saved scope: This workspace'))
+const retry = shared({ ...offer, request_id: 'retry' }, 's1')
+const failedSave = buttons(retry)[1].L.click()
+release({ ok: false, status: 503, json: async () => ({ detail: 'Could not save this approval. The action is still waiting.' }) })
+await failedSave
+assert.ok(retry.textContent.includes('still waiting'))
+assert.ok(buttons(retry).every(b => !b.disabled))
+assert.equal(retry.dataset.permissionReceipt, undefined)
+const mismatch = buttons(retry)[1].L.click()
+release({ ok: true, json: async () => ({ ok: true, remembered_scope: 'always' }) })
+await mismatch
+assert.equal(retry.dataset.permissionReceipt, undefined)
+assert.ok(retry.textContent.includes('has not been confirmed'))
+
+const prior = shared({ ...offer, request_id: 'peer', revision: 1 }, 's1')
+const pendingPrior = buttons(prior)[1].L.click()
+const newer = shared({ ...offer, request_id: 'peer', revision: 2, choices: ['reject'] }, 's1', { container: workshop })
+release({ ok: false, status: 409 })
+await pendingPrior
+assert.deepEqual(buttons(newer).map(b => b.dataset.optionId), ['reject'])
+
+doc.body = { dataset: { accountId: 'first' } }
+const switched = shared({ ...offer, request_id: 'switch' }, 's1')
+const inFlight = buttons(switched)[1].L.click()
+doc.body.dataset.accountId = 'second'
+release({ ok: true, json: async () => ({ ok: true, remembered_scope: 'workspace' }) })
+await inFlight
+assert.equal(switched.dataset.permissionReceipt, undefined)
+const before = submissions
+buttons(switched)[0].L.click()
+assert.equal(submissions, before)
+
+// A query started before the live offer can return after it was answered.
+// In that case storage is empty both before and after the fetch.
+const chatSource = readFileSync(new URL('../../static/js/chat.js', import.meta.url), 'utf8')
+const stateSource = chatSource.slice(chatSource.indexOf('  const _questionRevisions'), chatSource.indexOf('  // Store only the most recent run'))
+const restoreSource = chatSource.slice(chatSource.indexOf('  async function restoreSessionState'), chatSource.indexOf('  async function _nativeActorInput'))
+const restored = []
+const storage = new Map()
+const restore = new Function('fetch', 'sessionStorage', 'document', 'chatRenderer', `
+  const _inputOwner = 'test', API_BASE = '', _renderPlanDock = () => {}, _restoreOptionalQuestions = () => {};
+  const sessionModule = { getCurrentSessionId: () => 's1', getSessionNavigationToken: () => 1 };
+  ${stateSource}
+  ${restoreSource}
+  return { restoreSessionState, _storeSessionState, _clearSessionState }
+`)(() => new Promise(resolve => { release = resolve }), {
+  getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value), removeItem: key => storage.delete(key),
+}, { querySelectorAll: () => [] }, { renderPermissionCard: request => restored.push(request) })
+const readback = { ok: true, json: async () => ({pending_permission: offer}) }
+const delayed = restore.restoreSessionState('s1')
+restore._storeSessionState('permission', 's1', offer)
+restore._clearSessionState('permission', 's1')
+release(readback)
+await delayed
+assert.deepEqual(restored, [])
+const fresh = restore.restoreSessionState('s1')
+release(readback)
+await fresh
+assert.deepEqual(restored, [offer])
 console.log('control_approval_card ok')

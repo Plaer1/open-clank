@@ -71,7 +71,7 @@
     "contract_version": 1,
     "source_date_epoch": 1795798812,
     "source_hash_algorithm": "openclank-tree-sha256-v1",
-    "source_sha256": "c54f4cb3a875af712b191db73277e14a0a9ffecbf4b26fd0bce5f67fede2d9df",
+    "source_sha256": "931588471c2336b5fef09de22563b7bfeb2a48b16001f5c4b92ee63e6aecacbe",
     "tier_1_targets": [
       "linux-x64",
       "linux-arm64",

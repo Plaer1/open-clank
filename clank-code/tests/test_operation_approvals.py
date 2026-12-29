@@ -388,6 +388,22 @@ def test_unresolvable_contexts_fall_back_without_writing(authority):
     assert repository.list_bindings(binding_class="operation") == []
 
 
+def test_unresolved_execution_workspace_does_not_create_unbound_grant(authority):
+    repository, _, workspace, auth, _ = authority
+    for workspace_id in (workspace.id, "missing-workspace"):
+        assert not record_operation_approval(
+            owner="alice",
+            permission_type="native-shell-destructive",
+            pattern="*",
+            resource="binding-shell",
+            lifetime="workspace",
+            workspace_id=workspace_id,
+            repository=repository,
+            auth=auth,
+        )
+    assert not repository.list_bindings(subject_id="alice-id", binding_class="operation")
+
+
 def test_shell_approval_requires_execute_capability(authority):
     repository, _, _, auth, root = authority
     # The fixture Location grants read/write only; a shell approval must
@@ -520,3 +536,31 @@ def test_reset_scopes_revoke_canonical_operation_approvals(authority):
         repository=repository,
         auth=auth,
     )
+
+def test_exact_shell_rejects_failed_target_and_workspace_lookups(authority):
+    repo, _, ws, auth, root = authority
+    request = dict(owner="alice", permission_type="native-shell-destructive",
+                   repository=repo, auth=auth, resource="c" * 64, pattern="*")
+    assert not record_operation_approval(**request, lifetime="always", target_path=str(root.parent))
+    assert not record_operation_approval(**request, lifetime="always", target_path=str(root / "missing"))
+    assert not record_operation_approval(**request, lifetime="workspace", workspace_id="missing")
+    assert not record_operation_approval(**request, lifetime="workspace", workspace_id=ws.id,
+                                         target_path=str(root.parent))
+    repo.create_location(actor_subject_id="alice-id", path=str(root / "exec"), kind="directory",
+                         capabilities=("read", "write", "execute"))
+    assert not record_operation_approval(**request, lifetime="always", target_path=str(root / "exec" / "missing"))
+    assert not repo.list_bindings(binding_class="operation")
+    assert record_operation_approval(**request, lifetime="always")
+
+
+def test_windows_directory_checks_supplied_and_resolved_targets():
+    from src.openclank.file_policy_compat import _windows_path_matches
+
+    root = r"C:\Work"
+    child = root + r"\file"
+    assert _windows_path_matches(root, "C:/Work/sub/../file", child)
+    assert _windows_path_matches(root, root, root, exact=True)
+    assert not _windows_path_matches(root, child, child, exact=True)
+    for other in ("C:/work/file", "C:/Work-old/file", "D:/Work/file", "C:/Work/../elsewhere/file"):
+        assert not _windows_path_matches(root, child, other)
+        assert not _windows_path_matches(root, other, child)

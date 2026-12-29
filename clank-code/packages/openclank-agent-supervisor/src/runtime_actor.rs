@@ -11,7 +11,11 @@ use crate::driver_wire::{DriverCommand, DriverResponse};
 
 const MAX_ADMITTED_TURNS: usize = 100_000;
 const MESSAGE_READ_TIMEOUT: Duration = Duration::from_secs(2);
+#[cfg(not(windows))]
 const TOOL_ROSTER_READ_TIMEOUT: Duration = Duration::from_secs(10);
+// The first inspection initializes the Windows registry of available tools.
+#[cfg(windows)]
+pub(crate) const TOOL_ROSTER_READ_TIMEOUT: Duration = Duration::from_secs(35);
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum OwnerStatus {

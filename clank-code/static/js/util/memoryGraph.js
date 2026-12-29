@@ -139,3 +139,159 @@ export function mergeExpansion(graph, hits) {
   }
   return graph;
 }
+
+// Evidence remains attached to its authorized snapshot. Never infer inverse implications.
+export function learningTrace(graph, id) {
+  const nodes = new Map(graph.nodes.map(node => [node.id, node]));
+  const selected = nodes.get(id);
+  if (!selected) return null;
+  return {
+    selected,
+    incoming: graph.chains.filter(edge => edge.conclusion === id)
+      .map(edge => edge.premises.map(key => nodes.get(key))),
+    outgoing: graph.chains.filter(edge => edge.premises.includes(id))
+      .map(edge => nodes.get(edge.conclusion)),
+    conflicts: graph.conflicts.filter(pair => pair.includes(id))
+      .map(pair => nodes.get(pair.find(key => key !== id))),
+  };
+}
+
+export async function renderLearningTrace({panel, session, account, workspace, current, signal, element, control, files}) {
+  const selectedFiles = new Map();
+  let request = 0;
+  const status = element('p', 'Loading saved learning evidence…');
+  status.setAttribute('role', 'status');
+  const search = element('input');
+  search.type = 'search';
+  search.placeholder = 'Find an excerpt or an answer';
+  search.maxLength = 512;
+  search.setAttribute('aria-label', search.placeholder);
+  const source = element('select');
+  source.setAttribute('aria-label', 'Evidence source');
+  const content = element('div');
+  const detail = element('div');
+  detail.tabIndex = -1;
+
+  const read = async () => {
+    if (!current()) throw Error('Chat changed');
+    const filter = source.value ? '&source=' + encodeURIComponent(source.value) : '';
+    const response = await fetch('/api/codex/sessions/' + encodeURIComponent(session) + '/learning-evidence?view=graph&limit=250' + filter,
+      {method:'POST', cache:'no-store', signal, headers:{'Content-Type':'application/json'},
+       body:JSON.stringify([...selectedFiles.values()])});
+    if (!response.ok || !current()) throw Error('Evidence unavailable');
+    return response.json();
+  };
+
+  async function load() {
+    const ticket = ++request;
+    detail.replaceChildren();
+    content.replaceChildren();
+    const live = () => ticket === request && current() && panel.contains(content);
+    try {
+      const {graph, items} = await read();
+      if (!live()) return;
+      const observations = new Map(items.map(row => [row.id, row]));
+      const all = element('option', 'All sources');
+      all.value = '';
+      if (!source.value) {
+        source.replaceChildren(all);
+        for (const label of new Set(items.map(row => row.source))) {
+          const option = element('option', label);
+          option.value = label;
+          source.append(option);
+        }
+      }
+      const missing = graph.coverage.filter(x => ['image_only', 'failed'].includes(x.status)).length;
+      function trace(id) {
+        if (!live()) return;
+        const {selected, incoming, outgoing, conflicts} = learningTrace(graph, id);
+        detail.replaceChildren(element('h4', selected.text));
+        for (const [title, linked] of [...incoming.map(group => ['Requires all', group]),
+             ['Used by', outgoing], ['Possible contradiction', conflicts]]) {
+          if (linked.length) detail.append(element('p', title), ...linked.map(pick));
+        }
+        for (const key of selected.provenance) {
+          const row = observations.get(key);
+          if (row) detail.append(element('details', '', element('summary',
+            [row.source, row.speaker, row.kind, row.timestamp ? new Date(row.timestamp).toLocaleString() : 'Undated'].join(' · ')),
+            element('p', row.text), element('small', 'Revision ' + row.revision)));
+        }
+        const groups = incoming.length ? incoming : [[]];
+        groups.forEach((group, index) => {
+          const button = control(groups.length > 1 ? 'Practice chain ' + (index + 1) : 'Practice this claim', async () => {
+            button.disabled = true;
+            try {
+              const fresh = await read();
+              if (!live()) return;
+              const now = learningTrace(fresh.graph, id);
+              if (!now || JSON.stringify(now) !== JSON.stringify({selected,incoming,outgoing,conflicts})) {
+                await load();
+                return;
+              }
+              document.dispatchEvent(new CustomEvent('openclank:practice-target', {detail:{
+                session_id:session, account_id:account, target:id, text:selected.text,
+                premises:group.map(p => p.text), sources:selected.sources,
+              }}));
+            } catch {
+              if (live()) { detail.replaceChildren(); content.replaceChildren(); status.textContent = 'Source changed. Refresh evidence.'; }
+            } finally { button.disabled = false; }
+          });
+          const performance = graph.performance[id];
+          if (performance && !index) detail.append(element('p',
+            performance.independent + ' independent · ' + performance.assisted + ' assisted · ' +
+            performance.incorrect + ' incorrect · ' + performance.ungraded + ' ungraded'));
+          detail.append(button);
+        });
+        detail.focus();
+      }
+      function pick(node) { return control(node.text, () => trace(node.id)); }
+      function filter() {
+        if (!live()) return;
+        detail.replaceChildren();
+        const needle = search.value.toLowerCase();
+        const rows = items.filter(row => (!source.value || row.source === source.value) &&
+          (row.text + ' ' + (row.reasoning || '')).toLowerCase().includes(needle));
+        const visible = new Set(rows.map(row => row.id));
+        const nodes = graph.nodes.filter(n => n.provenance.some(id => visible.has(id)))
+          .sort((a,b) => a.cluster.localeCompare(b.cluster));
+        status.textContent = rows.length + ' records · ' + nodes.length + ' claims · ' + missing +
+          ' unread spans. Explanations show exposure only. Up to 250 recent records.';
+        const list = element('ol');
+        for (const row of rows.slice().reverse()) {
+          const grade = row.kind === 'attempt' ? (row.correct === true ? 'correct' : row.correct === false ? 'incorrect' : 'ungraded') : '';
+          list.append(element('li', '', element('details', '', element('summary',
+            [row.kind, row.speaker, grade, row.assistance, row.confidence != null ? 'Confidence ' + row.confidence : '',
+             row.timestamp ? new Date(row.timestamp).toLocaleString() : 'Undated'].filter(Boolean).join(' · ')),
+            element('p', row.text), element('p', row.reasoning || ''), element('small', row.source + ' · ' + row.target))));
+        }
+        content.replaceChildren(element('h4','Related claims'), ...nodes.map(pick), element('h4','History'), list);
+      }
+      search.oninput = filter;
+      source.onchange = load;
+      filter();
+    } catch {
+      if (live()) status.textContent = 'Evidence unavailable. Check saved chat, memory settings and source access.';
+    }
+  }
+  const add = control('Add a note or file', async () => {
+    if (!current() || selectedFiles.size >= 4) return;
+    const {createResourcePicker} = await import('../copal/resourcePicker.js');
+    if (!current()) return;
+    const picker = createResourcePicker({client:files, purpose:'file', accountScope:account, workspaceScope:workspace,
+      signal, isOriginCurrent:current, rootLabel:'Choose a text file or note',
+      isCompatible: row => row.revision ? '' : 'Choose a revisioned file.',
+      onSelect: row => {
+        if (!current() || !row.revision || !row.ref) return false;
+        source.value = '';
+        selectedFiles.set(row.resourceId, {ref:row.ref, revision:row.revision});
+        add.disabled = selectedFiles.size >= 4;
+        void load();
+        return true;
+      }});
+    await picker.open();
+  });
+  panel.replaceChildren(search, source, add, control('Clear files', () => {
+    source.value = ''; selectedFiles.clear(); add.disabled = false; void load();
+  }), control('Refresh', load), status, detail, content);
+  await load();
+}

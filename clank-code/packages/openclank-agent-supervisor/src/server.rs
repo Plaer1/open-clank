@@ -111,6 +111,34 @@ impl HealthOnlyService {
 
 }
 
+fn driver_environment(home: &str, managed: bool) -> BTreeMap<String, String> {
+    let mut environment = BTreeMap::from([
+        ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
+        ("OPENCLANK_HOME".into(), home.into()),
+    ]);
+    if managed {
+        environment.insert("OPEN_CLANK_AGENT_NATIVE_MANAGED".into(), "1".into());
+        environment.insert("OPEN_CLANK_MANAGED".into(), "1".into());
+    }
+    environment
+}
+
+fn native_profile_environment(home: &str) -> BTreeMap<String, String> {
+    driver_environment(home, std::env::var_os("OPEN_CLANK_AGENT_NATIVE_MANAGED").as_deref() == Some("1".as_ref()))
+}
+
+#[test]
+fn managed_driver_flags_require_host_opt_in() {
+    let plain = driver_environment("profile", false);
+    assert_eq!(plain.len(), 2);
+    assert_eq!(plain["OPENCLANK_HOME"], "profile");
+    assert_eq!(plain["OPENCLANK_NATIVE_DRIVER"], "1");
+    let managed = driver_environment("profile", true);
+    assert_eq!(managed.len(), 4);
+    assert_eq!(managed["OPEN_CLANK_AGENT_NATIVE_MANAGED"], "1");
+    assert_eq!(managed["OPEN_CLANK_MANAGED"], "1");
+}
+
 #[cfg(unix)]
 fn native_driver_environment(
     root: &Path,
@@ -147,15 +175,7 @@ fn native_driver_environment(
         Err(error) => return Err(error),
     }
     let home = profile.to_str().ok_or(std::io::ErrorKind::InvalidInput)?;
-    let mut environment = BTreeMap::from([
-        ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
-        ("OPENCLANK_HOME".into(), home.into()),
-    ]);
-    if std::env::var_os("OPEN_CLANK_AGENT_NATIVE_MANAGED").as_deref() == Some("1".as_ref()) {
-        environment.insert("OPEN_CLANK_AGENT_NATIVE_MANAGED".into(), "1".into());
-        environment.insert("OPEN_CLANK_MANAGED".into(), "1".into());
-    }
-    Ok(environment)
+    Ok(native_profile_environment(home))
 }
 
 impl HealthOnlyService {
@@ -188,17 +208,14 @@ impl HealthOnlyService {
         let home = profile.to_str().ok_or_else(|| {
             DriverControlError::Spawn("Windows native profile path is not Unicode".into())
         })?;
-        let environment = BTreeMap::from([
-            ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
-            ("OPENCLANK_HOME".into(), home.into()),
-        ]);
+        let environment = native_profile_environment(home);
         std::thread::scope(|scope| scope.spawn(|| {
             DirectDriverProcess::spawn(
                 &SpawnSpec {
                     program: spec.program.clone(), args: spec.args.clone(),
                     cwd: spec.cwd.clone(), environment,
                 },
-                &["OPENCLANK_NATIVE_DRIVER", "OPENCLANK_HOME"],
+                &["OPENCLANK_NATIVE_DRIVER", "OPENCLANK_HOME", "OPEN_CLANK_AGENT_NATIVE_MANAGED", "OPEN_CLANK_MANAGED"],
                 DriverIdentity {
                     owner_subject_id: owner.subject_id.clone(),
                     session_id: "owner-runtime".into(),

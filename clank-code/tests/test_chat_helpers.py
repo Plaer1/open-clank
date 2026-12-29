@@ -508,6 +508,9 @@ async def _build_context_owner_probe(
     message="hello",
     preface=(),
     prior_messages=(),
+    use_web=None,
+    processor=None,
+    **context_options,
 ):
     captured = {
         "prefs_owner": None,
@@ -545,6 +548,7 @@ async def _build_context_owner_probe(
         )
 
     def fake_build_context_preface(**kwargs):
+        captured["preface_web"] = kwargs["use_web"]
         captured["preface_owner"] = kwargs["owner"]
         captured["preface_use_memory"] = kwargs["use_memory"]
         return list(preface), [], []
@@ -578,18 +582,49 @@ async def _build_context_owner_probe(
     )
     sess.get_context_messages = lambda: list(sess.messages)
 
-    request = SimpleNamespace(state=SimpleNamespace(**request_state))
+    request = SimpleNamespace(state=SimpleNamespace(**request_state), app=SimpleNamespace(state=SimpleNamespace()))
     ctx = await build_chat_context(
         sess=sess,
         request=request,
         chat_handler=SimpleNamespace(),
-        chat_processor=SimpleNamespace(build_context_preface=fake_build_context_preface),
+        chat_processor=processor or SimpleNamespace(build_context_preface=fake_build_context_preface),
         message=message,
         session_id="session-1",
         incognito=incognito,
+        use_web=use_web,
+        **context_options,
     )
 
     return ctx, captured
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("raw, allowed, options, expected", [
+    (None, None, {}, 0), (False, None, {}, 0), ("false", True, {}, 0),
+    ("invalid", True, {}, 0), ("true", None, {}, 1), (True, True, {}, 1),
+    (True, False, {}, 0), (True, "false", {}, 0),
+    (True, True, {"search_context": "already fetched"}, 0),
+    (True, True, {"allow_tool_preprocessing": False}, 0),
+    (True, True, {"message": "hello"}, 0),
+])
+async def test_chat_preface_requires_explicit_web_opt_in(monkeypatch, raw, allowed, options, expected):
+    from unittest.mock import AsyncMock
+    from src.chat_processor import ChatProcessor
+    from src.tool_policy import web_search_enabled_for_turn
+
+    query = AsyncMock(return_value="sample")
+    search = AsyncMock(return_value=("sample results", []))
+    monkeypatch.setattr("src.openclank.modality_facade.complete_text", query)
+    monkeypatch.setattr("src.chat_processor._search_web_context", search)
+    message = "Compare the supplied summaries and identify material differences."
+    ctx, _ = await _build_context_owner_probe(
+        monkeypatch, {"current_user": "alice"},
+        use_web=raw if web_search_enabled_for_turn(allowed, raw) else False,
+        processor=ChatProcessor(None, None), incognito=False, prefs={"memory_enabled": False},
+        **{"message": message, **options},
+    )
+    assert query.await_count == search.await_count == expected
+    assert ctx.messages[-1]["content"] == options.get("message", message)
 
 
 @pytest.mark.asyncio
@@ -626,6 +661,7 @@ async def test_build_chat_context_uses_api_token_owner_for_compaction_scope(monk
         "preface_owner": "alice",
         "compact_owner": "alice",
         "preface_use_memory": False,
+        "preface_web": False,
     }
 
 
@@ -645,6 +681,7 @@ async def test_build_chat_context_keeps_cookie_user_owner_scope(monkeypatch):
         "preface_owner": "bob",
         "compact_owner": "bob",
         "preface_use_memory": False,
+        "preface_web": False,
     }
 
 

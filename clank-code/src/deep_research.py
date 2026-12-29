@@ -278,6 +278,8 @@ class DeepResearcher:
             prior_findings: Previous findings to build on.
             prior_urls: URLs already visited (won't be re-fetched).
         """
+        from routes.prefs_routes import _load_for_user
+        self._role_prefs = _load_for_user(self.owner) if self.owner else {}
         self._start_time = time.time()
         findings: List[Dict] = list(prior_findings) if prior_findings else []
         report = prior_report or ""
@@ -397,7 +399,13 @@ class DeepResearcher:
         """Run a managed, tool-free completion and strip thinking tags."""
         from src.openclank.modality_facade import complete_text
 
-        completion = complete_text(
+        dispatch = complete_text
+        if hasattr(self, "_role_prefs"):
+            from functools import partial
+            from src.openclank.learning_roles import complete_role
+            dispatch = partial(complete_role, "researcher", prefs=self._role_prefs, tools=("search",),
+                               session={"model": self.model_route_id} if self.model_route_id else None)
+        completion = dispatch(
             owner=self.owner or "",
             messages=messages,
             purpose=self.purpose,
@@ -509,8 +517,14 @@ class DeepResearcher:
             )
             queries = self._parse_json_array(response)
             # Deduplicate
-            new_queries = [q for q in queries if q not in self.queries_used]
-            self.queries_used.update(new_queries)
+            new_queries = []
+            for query in queries:
+                if not isinstance(query, str):
+                    continue
+                key = " ".join(query.split()).casefold()
+                if key and key not in self.queries_used:
+                    self.queries_used.add(key)
+                    new_queries.append(query.strip())
             logger.info(f"Round {round_num} queries: {new_queries}")
             return new_queries
         except Exception as e:

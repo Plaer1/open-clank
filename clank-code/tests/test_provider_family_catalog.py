@@ -30,7 +30,7 @@ def test_bundled_family_catalog_matches_pinned_engine_inputs():
     assert bundled["catalog_identity"]["model_catalog_sha256"] == (
         "3595f259b98f5dff524317aee8acfce4bd8944129b7767bf38a7ff9ad49b8c7a"
     )
-    assert len(bundled["families"]) == 97
+    assert len(bundled["families"]) == 98
     assert "google-vertex" not in _families_by_id(bundled)["google"]["adapters"]
 
 

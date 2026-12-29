@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import { Effect } from "effect"
-import { buildFileManifest, buildSummaryMessage, buildTail, overflowRecovery, shrinkLargeToolResults } from "../../src/session/compaction"
+import { pauseDue, buildFileManifest, buildSummaryMessage, buildTail, overflowRecovery, shrinkLargeToolResults } from "../../src/session/compaction"
 import { Token } from "../../src/util"
 import { MessageV2 } from "../../src/session/message-v2"
 import { MessageID, PartID, SessionID } from "../../src/session/schema"
@@ -87,7 +87,7 @@ describe("compaction projection", () => {
     if (part.type !== "text") throw new Error("expected test text")
     part.synthetic = true
     expect(recover(request)).toBeUndefined()
-    request.parts = [{ ...part, type: "file", mime: "image/png", url: "file:///tmp/picture.png" }]
+    request.parts = [{ sessionID, id:part.id, messageID:part.messageID, type: "file", mime: "image/png", url: "file:///tmp/picture.png" }]
     expect(recover(request)).toBeUndefined()
   })
 
@@ -231,4 +231,61 @@ test("retained pre-boundary rounds survive projection without copying message ID
   expect(text).toContain("arrived-original")
   expect(text).not.toContain("summarized")
   expect(() => MessageV2.filterCompacted([arrived, summary, boundary, old])).toThrow("Compaction retained history is unavailable")
+})
+
+test("Responses output floor uses each matching successful assistant once, never ciphertext length", async () => {
+  const { projectedTokens } = await import("../../src/session/context-inspection")
+  const opaque = (text:string) => ({
+    type:"reasoning" as const, id:PartID.ascending(), sessionID, messageID:MessageID.make("msg_response"),
+    time:{start:1,end:2}, text, metadata:{openai:{reasoningEncryptedContent:"x".repeat(64000)}},
+  })
+  const response = assistant("msg_response", "msg_user", [opaque("aa"),opaque("bb")])
+  if (response.info.role !== "assistant") throw new Error("missing response")
+  response.info.finish = "stop"
+  response.info.time.completed = 2
+  response.info.tokens.output = 100
+  const target = {sessionID,providerID:"test",modelID:"test",responses:true,floor:true}
+  const count = (opts = target) => projectedTokens({text:"aabb",reasoningEncryptedContent:"x".repeat(64000)},
+    [response,response], opts, text=>text.length)
+  const base = JSON.stringify({text:"aabb"}).length
+  expect(count()).toBe(base+96)
+  expect(count({...target,floor:false})).toBe(base)
+  expect(count({...target,responses:false})).toBe(base)
+  expect(count({...target,modelID:"other"})).toBe(base)
+  expect(count({...target,providerID:"other"})).toBe(base)
+  expect(count({...target,sessionID:SessionID.make("ses_other")})).toBe(base)
+  response.info.tokens.output = 3
+  expect(count()).toBe(base)
+  response.info.tokens.output = 100
+  response.info.finish = "error"
+  expect(count()).toBe(base)
+})
+
+test("process loss before the pause marker retains source rounds and an arriving reply", () => {
+  const original = user("msg_before", "first")
+  const marker = user("msg_cut", "")
+  if (marker.info.role !== "user") throw new Error("user fixture")
+  marker.info.metadata = {idleCompaction:1}
+  marker.parts = [{ type:"compaction", auto:true, id:PartID.ascending(), sessionID, messageID:marker.info.id }]
+  const summary = assistant("msg_summary", "msg_cut", [])
+  if (summary.info.role !== "assistant") throw new Error("summary fixture")
+  summary.info.summary=true
+  const reply = user("msg_after", "correction")
+  expect(MessageV2.filterCompacted([reply,summary,marker,original])).toEqual([original,reply])
+})
+
+test("pause budget belongs only to the settled successful matching dispatch", () => {
+  const model = ProviderTest.model()
+  model.limit.context=100000
+  const {info}=assistant("msg_response","msg_question",[])
+  if (info.role!=="assistant") throw new Error("assistant fixture")
+  Object.assign(info,{providerID:model.providerID,modelID:model.id,finish:"stop",metadata:{mainContext:{}}})
+  info.time.completed=10
+  info.tokens.input=99000
+  expect(pauseDue(info,sessionID,model,{})).toBe(true)
+  expect(pauseDue(info,SessionID.make("ses_other"),model,{})).toBe(false)
+  expect(pauseDue(info,sessionID,model,{compaction:{auto:false}})).toBe(false)
+  expect(pauseDue({...info,modelID:ModelID.make("other")},sessionID,model,{})).toBe(false)
+  expect(pauseDue({...info,providerID:ProviderID.make("other")},sessionID,model,{})).toBe(false)
+  expect(pauseDue({...info,summary:true},sessionID,model,{})).toBe(false)
 })

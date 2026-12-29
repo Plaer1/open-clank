@@ -493,16 +493,17 @@ async def test_prompt_once_resolves_and_writes_no_grant(tmp_path):
     assert store.list() == []
 
 
-async def test_permission_request_offers_scoped_choices_and_resolves_once():
+async def test_permission_request_offers_scoped_choices_and_resolves_once(tmp_path):
+    folder = tmp_path / "proj"
     request = PermissionRequest(
-        "edit-request", {}, {"filepath": "/home/x/proj/f.txt"}, _params()["options"], "edit",
+        "edit-request", {}, {"filepath": str(folder / "f.txt")}, _params()["options"], "edit",
         odysseus_session_id="chat-a", authority_workspace_id="workspace-a", remember=True,
     )
     assert request.choices == [
         {"id": "once"},
-        {"id": "chat", "scope": "edit · /home/x/proj/f.txt"},
-        {"id": "workspace", "scope": "edit · /home/x/proj/f.txt"},
-        {"id": "always", "scope": "edit · /home/x/proj/f.txt"},
+        {"id": "chat", "scope": f"edit · {folder / 'f.txt'}"},
+        {"id": "workspace", "scope": f"edit · {folder / 'f.txt'}"},
+        {"id": "always", "scope": f"edit · {folder / 'f.txt'}"},
         {"id": "reject"},
     ]
     assert request.resolve("workspace")

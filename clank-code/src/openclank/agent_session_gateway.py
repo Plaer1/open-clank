@@ -65,6 +65,9 @@ def _payload(row):
 
 
 def install_session_gateway(router: APIRouter, submit_actor_input=None, create_session=None) -> None:
+    from routes.learning_evidence_routes import install_learning_evidence
+    install_learning_worker_routes(router)
+    install_learning_evidence(router)
     @router.get("/sessions")
     def sessions(request: Request, offset: int = 0, limit: int = 50):
         identity = capture_identity(request, "sessions:read")
@@ -281,3 +284,82 @@ def install_session_gateway(router: APIRouter, submit_actor_input=None, create_s
             del request.state.connector_queued_input
             del request.state.connector_session_identity
             del request.state.connector_execution_revision
+
+
+def learning_worker_context(request, session_id, *, write):
+    """Capture a browser-bound saved chat and revalidate it on every consumption."""
+    identity = capture_identity(request, "sessions:write" if write else "sessions:read")
+    if identity.credential_kind != "cookie":
+        raise HTTPException(403, "Learning workers require the original browser session")
+
+    return saved_learning_scope(request, session_id, identity)
+
+
+def saved_learning_scope(request, session_id, identity):
+    from src.openclank.learning_runtime import WorkerScope
+
+    def snapshot():
+        _current(identity)
+        with get_db_session() as db:
+            row = _session(db, identity.owner, session_id)
+            if row.archived:
+                raise HTTPException(409, "Session archived")
+            scope = WorkerScope(identity.account_id, row.workspace_id or "", session_id,
+                                row.transcript_revision or 0)
+        if scope.workspace_id:
+            from routes.session_routes import _validated_session_workspace
+            _validated_session_workspace(request, identity.owner, scope.workspace_id)
+        return scope
+
+    scope = snapshot()
+    return scope, lambda: scope == snapshot()
+
+
+def install_learning_worker_routes(router: APIRouter):
+    """Existing authenticated saved sessions only. No extension-supplied execution endpoint."""
+    from fastapi.responses import JSONResponse
+    from src.openclank.learning_runtime import WorkerConflict, worker_runtime
+
+    def reply(operation):
+        try:
+            result = operation()
+        except (WorkerConflict, PermissionError) as exc:
+            raise HTTPException(409, "Worker no longer current") from exc
+        return JSONResponse(result, headers={"Cache-Control": "private, no-store"})
+
+    base = "/sessions/{session_id}/learning-workers"
+
+    @router.get(base + "/{run_id}")
+    async def learning_worker(request: Request, session_id: str, run_id: str):
+        scope, current = learning_worker_context(request, session_id, write=False)
+        def status():
+            # Result consumption also needs the originating role's live checks.
+            event = worker_runtime().read(scope, run_id, current=current)
+            if event:
+                event.pop("result", None)
+            return event
+        return reply(status)
+
+    @router.post(base + "/{run_id}/ack")
+    async def worker_ack(request: Request, session_id: str, run_id: str, delivery_id: str):
+        scope, current = learning_worker_context(request, session_id, write=True)
+        def acknowledge():
+            runtime = worker_runtime()
+            event = runtime.read(scope, run_id, current=current)
+            if not event or event["role"] == "side_chat":
+                # Side evidence belongs to the next parent turn, never panel reads.
+                raise WorkerConflict("Delivery reserved for foreground context")
+            return {"acknowledged": runtime.ack(scope, run_id, delivery_id, current=current)}
+        return reply(acknowledge)
+
+    @router.post(base + "/{run_id}/cancel")
+    async def worker_cancel(request: Request, session_id: str, run_id: str, request_id: str):
+        scope, current = learning_worker_context(request, session_id, write=True)
+        return reply(lambda: {"cancelled": worker_runtime().cancel(scope, run_id, request_id=request_id, current=current)})
+
+    @router.post(base + "/diagnostics")
+    async def worker_diagnostics(request: Request, session_id: str, enabled: bool | None = None):
+        if not request.client or request.client.host not in ("127.0.0.1", "::1"):
+            raise HTTPException(403, "Local diagnostics only")
+        scope, current = learning_worker_context(request, session_id, write=True)
+        return reply(lambda: worker_runtime().diagnostic(scope, current=current, enabled=enabled))

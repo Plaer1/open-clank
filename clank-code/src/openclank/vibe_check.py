@@ -419,3 +419,77 @@ def controls(*, chat, owner, account, prefs, current, action=None, revision=None
             add_agent_question(chat=chat, owner=owner, account=account, workspace=workspace,
                                title=question[:512], current=current)
     return {**result, "enabled": enabled}
+
+
+LEARNING = "learning_v1"
+
+
+def _learning(row, account, workspace):
+    if str(row.workspace_id or "") != workspace:
+        raise ReviewConflict("Lesson workspace changed.")
+    saved = (row.mimo_state or {}).get(LEARNING)
+    if not saved:
+        return dict(account=account, workspace=workspace, revision=0, version=1, history=[])
+    if saved["account"] != account or saved["workspace"] != workspace:
+        raise ReviewConflict("Lesson scope changed.")
+    return deepcopy(saved)
+
+
+def learning_state(*, chat, owner, account, workspace, temporary=None):
+    if temporary is not None:
+        return {"history": [], "revision": 0}
+    with _storage(chat, owner) as (row, _):
+        return _learning(row, account, workspace)
+
+
+def save_learning(state, *, chat, owner, current):
+    if len(json.dumps(state, ensure_ascii=False).encode()) > 8_000_000:
+        raise ReviewConflict("Lesson full. Export and continue in a fresh chat.")
+    with _storage(chat, owner, write=True) as (row, commit):
+        prior = _learning(row, state["account"], state["workspace"])
+        if prior["revision"] + 1 != state["revision"] or not current():
+            raise ReviewConflict("Lesson changed. Reload before continuing.")
+        row.mimo_state = {**(row.mimo_state or {}), LEARNING: state}
+        commit()
+
+
+def learning_snapshot(**scope):
+    s = learning_state(**scope)
+    problem = {k:v for k,v in s.get("problem", {}).items() if k != "reference"}
+    phase = s.get("phase", "start")
+    if problem:
+        phase = "resume" if problem.get("paused") else "submit"
+    elif phase in ("predict", "check", "diagnose"):
+        problem = {k:s[k] for k in ("question","node","choices") if k in s}
+    corrections = [dict(id=r["id"], target=r["correction"], text=r["text"][:1024])
+                   for r in s["history"] if r["kind"] == "correction" and r.get("lesson") == s.get("lesson")]
+    return dict(version=1, plan=s.get("plan", []), problem=problem, help=problem.get("help", "none"),
+                corrections=corrections[-4:],
+                evidence=[r["id"] for r in s["history"]], cursor=s["revision"], next=phase)
+
+
+def observations(**scope):
+    from .learning_evidence import observation
+    kinds = {"lesson":"exposure", "resolve":"exposure", "repair":"exposure", "answer":"attempt",
+             "attempt":"attempt", "hint":"hint", "verdict":"exposure", "manual verdict":"assertion",
+             "problem":"question", "predict":"question", "check":"question", "diagnose":"question",
+             "reading note":"assertion", "correction":"assertion", "passed":"exposure", "reference":"reveal", "conclusion":"dismissal"}
+    rows = []
+    for e in learning_state(**scope)["history"]:
+        if e["kind"] not in kinds:
+            continue
+        kind = kinds[e["kind"]]
+        if kind == "hint" and e.get("help") == "R5 worked step":
+            kind = "reveal"
+        if kind == "dismissal" and e["text"] not in ("surrendered", "moved on"):
+            continue
+        try:
+            rows.append(observation(source="lesson/" + scope["chat"], revision=e["id"], timestamp=e["at"],
+                speaker="user" if kind in ("attempt","assertion") else "assistant",
+                target=e["node"] or e.get("lesson") or "notes", attempt=e["id"], text=e["text"],
+                kind=kind, correction=e.get("correction"), assistance=e.get("help"), confidence=e.get("confidence"),
+                reasoning=e.get("reasoning"), correct=e.get("correct")))
+        except ValueError:
+            # The evidence reader rejects hidden model markup, including pasted snippets.
+            continue
+    return rows

@@ -5,6 +5,8 @@
  * second provider authority.
  */
 
+import { openAITranscriptionModels } from "../provider/managed-transcription"
+
 export type CapabilityOperation =
   | "chat.stream"
   | "chat.complete"
@@ -72,6 +74,14 @@ function ordinaryOperations(model: CapabilityModel | undefined): CapabilityOpera
 
 export function resolveManagedCapabilities(input: CapabilityInput): CapabilityResolution {
   const modelID = input.modelID || input.model?.id || ""
+  if (input.familyID === "deepgram") {
+    return { operations: modelID === "nova-3" && input.adapterID === "deepgram-listen" &&
+      input.billingLane === "metered_api" ? ["audio.transcribe"] : [] }
+  }
+  if (["openai", "openai-compatible"].includes(input.familyID) && openAITranscriptionModels.includes(modelID)) {
+    return { operations: ["openai-chat", "openai-responses"].includes(input.adapterID) &&
+      ["metered_api", "custom", "local"].includes(input.billingLane) ? ["audio.transcribe"] : [] }
+  }
   const recipeKey = `${input.familyID}:${modelID}`
   if ((input.adapterID === "openai-responses" || input.adapterID === "openai-chat")
     && input.familyID === "openai"

@@ -103,6 +103,10 @@ try {
     window.addEventListener('error', e => window.__errors.push(e.error?.message || e.message));
     window.addEventListener('unhandledrejection', e => window.__errors.push(e.reason?.message || String(e.reason)));
     window.__posts = [];
+    window.__catalogItems = [
+      {endpoint_id:'pcn-a',endpoint_name:'A',url:'https://a.invalid/v1/chat/completions',category:'api',models:['same-model']},
+      {endpoint_id:'shared:grant',endpoint_name:'Shared',url:'https://b.invalid/v1/chat/completions',category:'api',models:['same-model']},
+    ];
     window.__stored = [];
     window.__inputCalls = [];
     window.__patchMode = 'ok';
@@ -115,9 +119,11 @@ try {
         window.__posts.push(fields);
         if (window.__chatWait) await window.__chatWait;
         if (window.__chatMode === 'network') throw new Error('Synthetic disconnected transport');
-        if (window.__chatMode === 'reject') return json({detail:{code:'selection_incomplete',message:'Choose a provider connection and model'}},400);
+        if (window.__chatMode === 'reject') return json({detail:{code:'selection_invalid',message:'Choose a provider connection and model'}},400);
         const stored = window.__stored.find(s => s.id === fields.session);
         if (stored && fields.selected_endpoint_id !== stored.endpoint_id) throw new Error('Route identity mismatch');
+        // The DONE readback observes the newer host state. Earlier reads retain their captured snapshot.
+        if (window.__questionToStream) window.__state = {pending_question:window.__questionToStream};
         const questionEvent = window.__questionToStream ? 'data: '+JSON.stringify({type:'ask_user',data:window.__questionToStream})+'\n\n' : '';
         return new Response(questionEvent+'data: {"delta":"Synthetic reply"}\n\ndata: [DONE]\n\n', {headers:{'Content-Type':'text/event-stream'}});
       }
@@ -125,7 +131,7 @@ try {
         if (window.__createWait) await window.__createWait;
         if (window.__createMode === 'reject') return json({detail:'Connection unavailable'},400);
         const fields = Object.fromEntries(options.body.entries());
-        const session = { ...fields, id:'chat-' + (window.__stored.length+1), message_count:0 };
+        const session = { ...fields, id:'chat-' + (window.__stored.length+1), message_count:0, response_style_revision:0 };
         window.__stored.push(session);
         return json(session);
       }
@@ -158,6 +164,15 @@ try {
         }))});
         if (parsed.pathname.endsWith('/actors/main/questions')) return json({actorSessionId:'native-main',items:window.__optionalQuestion?[window.__optionalQuestion]:[],nextCursor:null});
         return json({mapRevision:1,engineSessionId:'native-main',actors:[{actorID:'main',sessionID:'native-main'}]});
+      }
+      if (url.includes('/side-chat')) {
+        const body = options.method === 'POST' ? JSON.parse(options.body) : null;
+        if (body) {
+          window.__sideStep = {...body, delivery_id:'delivery', status:'waiting',
+            anchor:{excerpt:body.excerpt}, result:'A separate explanation'};
+          return json(window.__sideStep);
+        }
+        return json({steps:window.__sideStep ? [window.__sideStep] : []});
       }
       if (url.includes('/mimo-state')) {
         const state = window.__state || {pending_question:null};
@@ -284,6 +299,7 @@ try {
   const beforeMoved = await evaluate('__posts.length');
   await evaluate(`(async()=>{
     await __sessions.createDirectChat('https://a.invalid/v1/chat/completions','same-model','pcn-a');
+    __catalogItems.push({endpoint_id:'pcn-a',endpoint_name:'A',url:'https://a.invalid/v1/chat/completions',category:'api',models:['same-model']});
     __createWait=new Promise(resolve=>window.__releaseCreate=resolve); window.__sendWait=__send('abandoned pending');
     await Promise.resolve(); __sessions.setCurrentSessionId('chat-1'); __sessions.clearPendingChat();
     __releaseCreate(); await __sendWait; __createWait=null;
@@ -420,6 +436,31 @@ try {
   })()`);
   assert.equal(await evaluate('__crossChatRejected'),true,'question card from another chat cannot create a receipt');
   assert.equal(await evaluate('__inputCalls.length'),3);
+  await evaluate(`(()=>{
+    window.sessionModule=__sessions;
+    const card=__renderQuestion('q-side');
+    window.__sidePanel=()=>document.querySelector('aside[aria-label="Side conversation"]');
+    window.__parentPosition=document.getElementById('chat-history').scrollTop;
+    card.querySelector('[data-side-question]').click();
+    __sidePanel().querySelector('textarea').value='Explain this question';
+    __sidePanel().querySelector('form').requestSubmit();
+  })()`);
+  await waitFor('__sidePanel()?.textContent.includes("A separate explanation")','independent side reply');
+  assert.equal(await evaluate('document.getElementById("chat-history").scrollTop===__parentPosition'),true);
+  await evaluate(`(()=>{
+    __sidePanel().querySelector('button').click();
+    __sidePanel().querySelector('textarea').value='keep this draft';
+    window.dispatchEvent(new CustomEvent('workspace-change',{detail:{workspaceId:''}}));
+    window.dispatchEvent(new CustomEvent('workspace-change',{detail:{workspaceId:''}}));
+  })()`);
+  assert.equal(await evaluate('__sidePanel().querySelector("textarea").value'),'keep this draft');
+  await evaluate(`(async()=>{
+    await __sessions.selectSession('chat-1',{showLoading:false});
+    if (__sidePanel()) throw new Error('Side thread leaked across chats');
+    await __sessions.selectSession('chat-2',{showLoading:false});
+  })()`);
+  await waitFor('__sidePanel()?.textContent.includes("A separate explanation")','side thread survives workspace restoration');
+  assert.equal(await evaluate('__sidePanel().querySelector("button").textContent'),'Dock');
   assert.deepEqual(await evaluate('__errors'), [], 'mounted shipped modules produce no browser errors');
   if (process.argv.includes('--with-existing-model-picker')) {
     const check = spawn(process.execPath, [path.join(sourceRoot,'tests/model_catalog_browser_acceptance.mjs'), base], {stdio:'inherit'});

@@ -3498,6 +3498,16 @@ app.state.openclank_chat_stream_handler = getattr(
 )
 app.include_router(_chat_router)
 
+from routes.learning_artifact_routes import register_learning_artifact_routes
+from routes.learning_role_routes import register_learning_role_routes
+from routes.side_chat_routes import create_side_chat_router
+from routes.treehouse_learning_extensions_routes import learning_host_router
+
+app.include_router(create_side_chat_router(session_manager))
+app.include_router(learning_host_router, prefix="/api")
+register_learning_role_routes(app)
+register_learning_artifact_routes(app)
+
 
 async def _quiesce_account_owner_writers(owner: str, *, subject_id: str) -> dict[str, object]:
     """Close every detached late-writer seam before account inventory."""

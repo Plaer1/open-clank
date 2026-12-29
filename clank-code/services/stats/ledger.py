@@ -296,8 +296,8 @@ def capture_operation_result(db, request, result, *, selected_route=None):
     if request.purpose == "next_prompt":
         metadata["operation_purpose"] = "next_prompt"
     metadata.update(metric_coverage=getattr(result, "metric_coverage", {}),
-                    covered_dispatch_ids=getattr(result, "covered_dispatch_ids", []),
-                    loss_reasons=getattr(result, "loss_reasons", []),
+                    covered_dispatch_ids=list(getattr(result, "covered_dispatch_ids", None) or ()),
+                    loss_reasons=list(getattr(result, "loss_reasons", None) or ()),
                     identity_coverage=getattr(result, "identity_coverage", "partial"))
     metadata["extra_metrics"] = {key: value for key, value in result.usage.items()
                                   if key in EXTRA_METRICS and _nonnegative(value) is not None}

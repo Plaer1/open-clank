@@ -1,0 +1,55 @@
+.clankshop[data-clankshop-mode="den"] { --cs-ratio:1.32; }
+@layer oc-applet-frame {
+  #copal-clankshop-modal > .copal-workspace:has([data-clankshop-mode="den"]) { --cs-frame-ratio:1.32; }
+}
+.clankshop-toy[data-mode="den"] { overflow:auto; align-items:safe center; }
+.cs-den {
+  width:100%; min-width:0; color:var(--fg,#fff4d6); overflow-wrap:anywhere;
+  background:var(--panel,#24262c);
+}
+.cs-den-room { position:relative; }
+.cs-den-room svg { display:block; width:100%; height:auto; stroke-linecap:round; stroke-linejoin:round; }
+.cs-den footer {
+  display:flex; gap:8px; align-items:center; flex-wrap:wrap; padding:10px;
+  border-top:3px solid #f6be48; font-size:14px; line-height:1.4;
+}
+.cs-den footer > div { flex:1 1 8em; min-width:0; }
+.cs-den footer strong { font-size:1.1em; }
+.cs-den button { min-height:44px; min-width:44px; max-width:100%; white-space:normal; cursor:pointer; }
+.cs-den .cs-den-tap {
+  position:absolute; left:50%; top:61%; translate:-50% -50%; width:21%; height:49%;
+  padding:0; background:transparent; border:none; border-radius:25%; box-shadow:none;
+}
+.cs-den button:focus-visible { outline:3px solid var(--fg,#fff4d6); outline-offset:1px; }
+.cs-den:not(.cs-den-cup) .cs-den-mug,
+.cs-den:not(.cs-den-copper) .cs-den-coil,
+.cs-den:not(.cs-den-wheel) .cs-den-fan,
+.cs-den:not(.cs-den-solar) .cs-den-shade,
+.cs-den:not(.cs-den-wave,[data-pose="hand"]) .cs-den-greeting { display:none; }
+.cs-den-resident { transform-origin:200px 140px; }
+.cs-den[data-pose="tea"] .cs-den-resident { transform:translateX(-38px); }
+.cs-den[data-pose="tea"] .cs-den-tap { left:40.5%; }
+.cs-den[data-pose="water"] .cs-den-resident { transform:translateX(-38px) scaleX(-1); }
+.cs-den[data-pose="water"] .cs-den-tap { left:40.5%; }
+.cs-den[data-pose="nap"] .cs-den-resident { transform:translate(126px,-17px) rotate(57deg); }
+.cs-den[data-pose="nap"] .cs-den-tap { left:81%; top:56%; width:30%; height:37%; }
+.cs-den[data-pose="nap"] .cs-den-pupil { transform-origin:200px 127px; transform:scaleY(.2); }
+.cs-den:is([data-pose="window"],[data-pose="stars"]) .cs-den-pupil { transform:translate(8px,-4px); }
+.cs-den[data-pose="stars"] .cs-den-head { transform:rotate(-14deg); }
+.cs-den-head { transform-origin:200px 145px; }
+.cs-den-arms { transform-origin:200px 145px; }
+.cs-den-greeting { transform-origin:236px 145px; }
+.cs-den:not(.cs-den-still,[data-pose="hand"],[data-pose="clipboard"]) .cs-den-resident { transition:transform .48s ease-in-out; }
+.cs-den:not(.cs-den-still) .cs-den-prop > * { animation:cs-den-lift .6s ease-out; }
+.cs-den:not(.cs-den-still) .cs-den-prop .cs-den-steam { animation:cs-den-steam 1.3s ease-out 2; }
+.cs-den:not(.cs-den-still).cs-den-wave .cs-den-greeting { animation:cs-den-wave .4s ease-in-out 3; }
+.cs-den:not(.cs-den-still).cs-den-nod .cs-den-head { animation:cs-den-nod .6s ease-in-out; }
+.cs-den:not(.cs-den-still)[data-pose="polish"] .cs-den-arms { animation:cs-den-wave .45s ease-in-out 2; }
+@keyframes cs-den-lift { from { translate:0 9px; } }
+@keyframes cs-den-steam { to { translate:0 -8px; opacity:0; } }
+@keyframes cs-den-wave { 50% { rotate:20deg; } }
+@keyframes cs-den-nod { 50% { translate:0 7px; } }
+.cs-den:is(.cs-den-wave,[data-pose="hand"]) .cs-den-arms { clip-path:inset(0 50% 0 0); }
+.cs-den-feet { transform-origin:200px 167px; }
+.cs-den:not(.cs-den-still).cs-den-step .cs-den-feet { animation:cs-den-steps .24s linear 2; }
+@keyframes cs-den-steps { 25% { rotate:-14deg; } 75% { rotate:14deg; } }

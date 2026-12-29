@@ -38,7 +38,7 @@ class ProviderFamilyCatalogError(RuntimeError):
 _CATALOG_SCHEMA_VERSION = 1
 _FAMILY_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$")
 _MODEL_CATALOG_SHA256 = "3595f259b98f5dff524317aee8acfce4bd8944129b7767bf38a7ff9ad49b8c7a"
-_ENGINE_SOURCE_SHA256 = "1c79c211ec3b8ddd987c3cd1885004abac0a9184f0d3fa066a7701c15b5d9bdf"
+_ENGINE_SOURCE_SHA256 = "931588471c2336b5fef09de22563b7bfeb2a48b16001f5c4b92ee63e6aecacbe"
 _MANAGED_SCHEMA_VERSION = 2
 _MANAGED_SCHEMA_SHA256 = "86108b8726ceb5ae77f576dfe8ca921d4c1bc2d88d517d786da3e93ccbf26f8f"
 _MANAGED_ADAPTERS = {
@@ -58,7 +58,8 @@ _BUILTIN_FAMILIES = (
     ("blender", "Blender jobs", ("blender-render-v1",), ("local",), ("local",), False, True, 0),
     ("trellis", "TRELLIS jobs", ("trellis-image3d-v1",), ("local",), ("local",), False, True, 0),
     ("hunyuan-shape", "Hunyuan local shape jobs", ("hunyuan3d-v2-shape-v1",), ("local",), ("local",), False, True, 0),
-    ("openai", "OpenAI", ("openai-responses", "openai-chat"), ("official", "subscription", "custom_gateway"), ("metered_api", "subscription", "custom"), True, False, 47),
+    ("deepgram", "Deepgram", ("deepgram-listen",), ("official",), ("metered_api",), True, False, 1),
+    ("openai", "OpenAI", ("openai-responses", "openai-chat"), ("official", "subscription", "custom_gateway"), ("metered_api", "subscription", "custom"), True, False, 50),
     ("anthropic", "Anthropic", ("anthropic-messages",), ("official", "subscription", "custom_gateway"), ("metered_api", "subscription", "custom"), True, False, 23),
     ("github-copilot", "GitHub Copilot", ("copilot-chat",), ("subscription",), ("subscription",), False, False, 25),
     ("xiaomi", "Xiaomi", ("mimo-native",), ("official", "subscription"), ("metered_api", "subscription"), True, False, 3),
@@ -253,7 +254,7 @@ def _payload(
                         else "API key"
                     ),
                 ),
-                "auth_methods_complete": family_id in {"zai-coding-plan", "comfyui", "blender", "trellis", "hunyuan-shape", "sprixen", "meshy", "tripo", "fal", "voidless"},
+                "auth_methods_complete": family_id in {"deepgram", "zai-coding-plan", "comfyui", "blender", "trellis", "hunyuan-shape", "sprixen", "meshy", "tripo", "fal", "voidless"},
                 "model_count": int(model_count),
                 **({"endpoint_policies": dict(PROVIDER_ENDPOINT_POLICIES[family_id])} if family_id in PROVIDER_ENDPOINT_POLICIES else {}),
             }
@@ -425,6 +426,11 @@ def generate_provider_family_catalog(
         models = provider.get("models", {}) if isinstance(provider, Mapping) else {}
         if not isinstance(models, Mapping):
             raise ProviderFamilyCatalogError("pinned provider models must be an object")
+        if row[0] == "deepgram":
+            builtin_rows.append((*row[:-1], 1))
+            continue
+        if row[0] == "openai":
+            models = set(models) | {"whisper-1", "gpt-4o-mini-transcribe", "gpt-4o-transcribe"}
         builtin_rows.append((*row[:-1], 0 if row[0] in {"comfyui", "blender", "trellis", "hunyuan-shape", "sprixen", "meshy", "tripo", "fal", "voidless"} else len(models)))
 
     dynamic_rows: list[tuple[str, str, str, int]] = []

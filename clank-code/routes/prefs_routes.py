@@ -38,7 +38,7 @@ def _clankshop_pref(value):
             or not set(value).issubset(CLANKSHOP_DEFAULT)
             or type(value.get('version')) is not int or value['version'] != 1):
         raise ValueError('Invalid Clankshop preference fields')
-    for key, choices in {'mode':{'workshop','drift','blocks','idle'}, 'motion':{'system','reduced','full'},
+    for key, choices in {'mode':{'workshop','drift','blocks','idle','den'}, 'motion':{'system','reduced','full'},
                          'intensity':{'quiet','normal','busy'}, 'background_audio':{'full','quarter','silent'}}.items():
         if value.get(key) not in choices: raise ValueError('Invalid Clankshop preference')
     for key, bounds in {'drawn_actor_limit':(1,16), 'followed_chat_limit':(1,8), 'effects_budget':(0,32)}.items():
@@ -327,7 +327,7 @@ def _save_for_user_unlocked(user: Optional[str], prefs: dict):
 def _protected_preferences(current, proposed, *, allow_logging=False, allow_memory_policy=False, allow_provider_method_policy=False, allow_binder_catalog=False, allow_legacy_memory=False, allow_skill_draft_policy=False, allow_document_vector_policy=False):
     from src.openclank.memery_preferences import DEFAULTS
     updated = dict(proposed)
-    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent", _LOGIN_THEME_KEY, _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY, _PERMISSION_REVIEW_KEY]
+    protected = [_HEX_EVOLVE_KEY, "code_vector_search_consent", _LOGIN_THEME_KEY, _CLANKSHOP_PROGRESSION, "learning_roles", RECEIVED_MODEL_OPT_OUTS_KEY, _PERMISSION_REVIEW_KEY]
     if not allow_skill_draft_policy: protected.append('_skill_draft_policy_version')
     if not allow_document_vector_policy: protected.extend(('_document_vector_profile_version','document_vector_profile'))
     if not allow_binder_catalog: protected.extend((_BINDER_CATALOG_KEY, "journal_folders"))
@@ -572,6 +572,7 @@ def setup_prefs_routes():
         prefs.pop("code_vector_search_consent", None)
         prefs.pop(_LOGIN_THEME_KEY, None)
         prefs.pop(_CLANKSHOP_PROGRESSION, None)
+        prefs.pop("learning_roles", None)
         prefs.pop(_PERMISSION_REVIEW_KEY, None)
         prefs.pop(RECEIVED_MODEL_OPT_OUTS_KEY, None)
         marker=prefs.pop('_document_vector_profile_version',None)
@@ -924,7 +925,7 @@ def setup_prefs_routes():
 
     @router.get("/{key}")
     async def get_pref(request: Request, key: str):
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, "learning_roles", RECEIVED_MODEL_OPT_OUTS_KEY}:
             raise HTTPException(404, "Preference unavailable")
         if key in {"theme", "custom-themes"}:
             user, account = binder_owner(request)
@@ -1002,7 +1003,7 @@ def setup_prefs_routes():
         from src.openclank.memery_preferences import DEFAULTS
         if key in DEFAULTS:
             raise HTTPException(422, "Use Memery settings to update recall preferences")
-        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, RECEIVED_MODEL_OPT_OUTS_KEY}:
+        if key in {_BINDER_CATALOG_KEY, _HEX_EVOLVE_KEY, "journal_folders", _CLANKSHOP_PROGRESSION, "learning_roles", RECEIVED_MODEL_OPT_OUTS_KEY}:
             raise HTTPException(422, "Preference unavailable")
         if key == _PERMISSION_REVIEW_KEY:
             from src.permission_mode import validate_review_preference

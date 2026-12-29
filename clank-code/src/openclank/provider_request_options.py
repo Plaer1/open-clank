@@ -285,3 +285,28 @@ def restore_session_request_options(
             raise
     finally:
         db.close()
+
+
+def learning_request_options(route, settings):
+    """Pin managed worker reasoning to the current catalogue and limit explicit cache writes."""
+    options = {}
+    effort = settings["reasoning"]
+    if effort != "default":
+        selected = validate_request_option_selection(
+            route_id=route.option_route_id, catalog_revision=route.catalog_revision,
+            descriptors=project_request_options(route.capabilities, catalog_revision=route.catalog_revision,
+                                                source="engine-catalog"),
+            selection={"route_id": route.option_route_id, "catalog_revision": route.catalog_revision,
+                       "options": {"reasoning_effort": effort}})
+        options["modelRequestOptions"] = {
+            "version": 1, "routeID": route.model_route_id, "optionRouteID": route.option_route_id,
+            "catalogRevision": route.catalog_revision,
+            "model": {"providerID": route.connection_id, "modelID": route.provider_model_id},
+            "options": selected,
+        }
+    cache = settings["cache"]
+    if cache != "default":
+        if route.family_id not in ("anthropic", "openrouter") or cache not in ("short", "long", "off"):
+            raise ProviderRequestOptionError("Explicit cache markers require Anthropic or a compatible OpenRouter model")
+        options["learningCache"] = cache
+    return options

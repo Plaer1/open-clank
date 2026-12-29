@@ -252,7 +252,7 @@ export interface SpawnInput {
    * Swallowed on failure (best-effort, same as onActorID).
    */
   nativeDelegation?: NativeDelegation
-  onReady?: (info: { actorID: string; sessionID: SessionID }) => Effect.Effect<void>
+  onReady?: (info: { actorID: string; sessionID: SessionID; executionRevision?: number }) => Effect.Effect<void>
   /** Optional best-effort work is owned by the existing actor layer scope. */
   onReadyBackground?: (info: { actorID:string; sessionID:SessionID }) => Effect.Effect<void>
 }
@@ -1161,12 +1161,12 @@ export const layer = Layer.effect(
             yield* Fiber.interrupt(fiber).pipe(Effect.ignore)
             yield* Deferred.succeed(outcome, settledOutcome(current)).pipe(Effect.ignore)
             yield* Effect.sync(() => clearForkContext(input.sessionID, input.actorID, executionRevision))
-            return { fiber, outcome, startGate }
+            return { fiber, outcome, startGate, readyRevision: undefined }
           }
           // Return while the gate is still closed. The callback and final
           // revision check happen after this execution lock is released so a
           // callback-triggered cancellation can win the parked window.
-          return { fiber, outcome, startGate }
+          return { fiber, outcome, startGate, readyRevision: executionRevision }
         }),
         ),
       )
@@ -1226,7 +1226,7 @@ export const layer = Layer.effect(
         // parked fiber, and the forked work re-checks execution.cancelled and
         // the durable revision before it starts, so opening the gate is safe.
         yield* Deferred.succeed(parked.startGate, undefined)
-        return { fiber: parked.fiber, outcome: parked.outcome }
+        return { fiber: parked.fiber, outcome: parked.outcome, readyRevision: parked.readyRevision }
         }),
       ).pipe(Effect.catchCause((cause) => compensate(cause).pipe(Effect.orDie)))
     }
@@ -1547,7 +1547,7 @@ export const layer = Layer.effect(
       })
       if (!started) return yield* Effect.die(new Error("Subagent execution did not start"))
       const { fiber, outcome } = started
-      if (input.onReady) yield* Effect.ignore(input.onReady({ actorID, sessionID: input.sessionID }))
+      if (input.onReady) yield* Effect.ignore(input.onReady({ actorID, sessionID: input.sessionID, executionRevision: started.readyRevision }))
       if (input.onReadyBackground) yield* input.onReadyBackground({actorID,sessionID:input.sessionID}).pipe(Effect.timeout(20000),Effect.ignore,Effect.forkIn(scope))
           if (!input.background) yield* restore(Fiber.join(fiber).pipe(Effect.ignore))
       return {

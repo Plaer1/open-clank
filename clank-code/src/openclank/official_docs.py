@@ -59,7 +59,8 @@ from typing import Any
 # v55 — read the canonical credits and notices in the installed app.
 # v57 — dedicated image editor guide linked from the Orb, Files and manual index.
 # v58 — Android Companion, current editor guidance and release links.
-OFFICIAL_DOCS_SEED_VERSION = 58
+# v59 — four Clankshop views, side conversations, lessons and practice.
+OFFICIAL_DOCS_SEED_VERSION = 59
 
 # Top-level folder that holds every provisioned official page. Derived identity
 # (product/builtin markers) is the real recognition mechanism; this name is the
@@ -346,7 +347,12 @@ _BUDDY_TOPICS = {
         ("app-windows", {"Copal": "Copal", "Tools": "Tools", "Chat title bar": "Arrange the work"}),
         ("journal", {"Journal": "Write a journal page", "Journal page": "Write a journal page", "New journal page": "New journal page", "Journal explorer": "Editor’s file sidebar", "Manage journals": "Manage Journals"}),
         ("buddy", {"Buddy": "Explain this to me"}),
-        ("clankshop", {"Clankshop": "Workshop", "Drift route selector": "Drift"}),
+        ("clankshop", {"Clankshop": "Workshop", "Drift route selector": "Drift", "Den": "Visit Den",
+                       "Wave at the clanker": "Visit Den", "Review requests": "Follow live work"}),
+        ("learning", {"Learn": "Start a lesson", "Ask about selection": "Ask about a passage",
+                      "Ask in side chat": "Ask about a passage", "Learning roles": "Choose models and recover work",
+                      "Learning evidence": "Check what the evidence supports", "Session notebook": "Keep session notes",
+                      "Dictation destination": "Draw or dictate an answer", "Answer drawing": "Draw or dictate an answer"}),
         ("editor", {"Explorer": "Explorer", "Text editor": "Editor", "Editor": "editor",
                     "Save file": "Save, Undo and close", "Document tabs": "Open and arrange work",
                     "New Files Tab": "Open and arrange work", "Editor activity rail": "left rail",

@@ -4,11 +4,14 @@ from __future__ import annotations
 import copy
 from typing import Any
 from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import JSONResponse
+from src.openclank.learning_runtime import WorkerConflict
 from pydantic import BaseModel, ConfigDict, Field
 from src.openclank.copal_treehouse import TreeHouseError, compute_treehouse_projections
 from src.openclank.copal_treehouse_repository import TreeHouseRepositoryError
 from src.openclank.treehouse_learning_extensions import (
     apply_learning_command, course_learning_view, credential_view, learning_data,
+    ExtensionModel, ExtensionSubmission, digest, extension_snapshot, submit_extension,
     render_credential_html, text,
 )
 
@@ -182,3 +185,114 @@ def setup_learning_extensions_routes(*, repository, scope_for, account_scope,
         return Response(render_credential_html(value), media_type="text/html", headers={"Content-Disposition": f'attachment; filename="treehouse-{credential_id}.html"', "Cache-Control": "no-store", "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'"})
 
     return router
+
+
+learning_host_router = APIRouter(prefix="/sessions/{session_id}/learning-extensions")
+
+
+def _host(request, session_id, *, write):
+    from src.openclank.agent_session_gateway import learning_worker_context
+    scope, current = learning_worker_context(request, session_id, write=write)
+    if request.headers.get("X-Copal-Account") != scope.account_id:
+        raise HTTPException(409, "Account changed")
+    return scope, current
+
+
+def _private(data):
+    return JSONResponse(data, headers={"Cache-Control": "private, no-store"})
+
+
+@learning_host_router.get("")
+def get_extensions(request: Request, session_id: str):
+    scope, current = _host(request, session_id, write=False)
+    try:
+        return _private(extension_snapshot(scope, current))
+    except (WorkerConflict, PermissionError) as exc:
+        raise HTTPException(409, "Learning session changed") from exc
+
+
+@learning_host_router.post("")
+async def post_extension(request: Request, session_id: str, body: ExtensionSubmission):
+    scope, current = _host(request, session_id, write=True)
+    try:
+        return _private(await submit_extension(scope, current, body))
+    except (WorkerConflict, PermissionError) as exc:
+        raise HTTPException(409, "Check the answer or reload the learning session") from exc
+
+
+class NotebookEdit(ExtensionModel):
+    content: str = Field(max_length=262144)
+    actionId: str = Field(pattern=r"^[a-zA-Z0-9-]{1,80}$")
+    base: str | None = Field(default=None, min_length=1, max_length=128)
+    saveCopy: bool = False
+
+
+def install_session_notebook(router, create_document, write_document):
+    """The immutable create receipt binds the session even when the user renames the note."""
+    import hashlib
+    import json
+    from routes import copal_routes as copal
+
+    path = "/session-notebook/{session_id}"
+
+    async def binding(request, session_id, workspace, *, write):
+        session, current = _host(request, session_id, write=write)
+        scope = copal._scope(request, workspace)
+        action = "notebook-" + digest([session.account_id, session.workspace_id, session_id, scope["workspace_id"]])
+        name = copal._DOCUMENT_ACTION_PREFIX + hashlib.sha256(action.encode()).hexdigest() + ".json"
+        receipts = await copal._call(request, "index", {**scope, "kind": copal._OPERATION_KIND})
+        doc_id = None
+        for receipt in receipts.get("docs", []):
+            if receipt.get("name") == name:
+                try:
+                    record = json.loads(receipt["text"])
+                    doc_id = copal._doc_id(record["result"]["doc"]["id"])
+                    if record["actionId"] != action or not doc_id:
+                        raise ValueError
+                except (KeyError, TypeError, ValueError) as exc:
+                    raise HTTPException(409, "Notebook binding unavailable") from exc
+                break
+        if not current():
+            raise HTTPException(409, "Session changed")
+        return scope, action, doc_id, current
+
+    @router.get(path)
+    async def read_notebook(request: Request, session_id: str, workspace: str | None = None):
+        scope, _, doc_id, current = await binding(request, session_id, workspace, write=False)
+        if not doc_id:
+            return _private({"doc": None})
+        doc = copal._note_view(await copal._call(request, "get", {**scope, "id": doc_id}))
+        if not current() or doc.get("kind") != "note" or doc.get("deleted"):
+            raise HTTPException(409, "Notebook unavailable")
+        copal._require_mutable_note(doc)
+        return _private({"doc": {key: doc[key] for key in ("id", "head", "text")}})
+
+    @router.put(path)
+    async def save_notebook(request: Request, session_id: str, body: NotebookEdit, workspace: str | None = None):
+        _, action, doc_id, current = await binding(request, session_id, workspace, write=True)
+        if body.saveCopy or not body.base:
+            if not body.content.strip():
+                raise HTTPException(422, "Enter a note first")
+            # Reuse the same action on a lost create reply. A different first
+            # edit in a second tab must conflict rather than overwrite.
+            suffix = f" copy {body.actionId}" if body.saveCopy else ""
+            result = await create_document(copal.CreateDocument(
+                name=f"Session notes/{action[-16:]}{suffix}.md", content=body.content,
+                actionId="copy-" + body.actionId if body.saveCopy else action,
+            ), request, workspace)
+            if result.get("replayed") and not body.saveCopy:
+                saved = result.get("doc", {})
+                if doc_id != saved.get("id"):
+                    raise HTTPException(409, "Reload the notebook before retrying")
+                latest = await copal._call(request, "get", {**copal._scope(request, workspace), "id": doc_id})
+                if latest.get("deleted") or latest.get("head") != saved.get("head"):
+                    raise HTTPException(409, "Notebook changed since creation")
+        elif doc_id:
+            result = await write_document(doc_id, copal.WriteDocument(
+                actionId=body.actionId, content=body.content, base=body.base,
+            ), request, workspace)
+        else:
+            raise HTTPException(409, "Notebook no longer available")
+        if not current():
+            raise HTTPException(409, "Session changed")
+        return _private(result)

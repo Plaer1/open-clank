@@ -1,13 +1,17 @@
+import { uiMessage } from '../util/uiMessage.js';
 // Clankshop uses the existing chat, scoped actor/companion, Stats and permission owners.
 // One opt-in observer supplies every presentation; account preferences use the existing prefs owner.
 // The mounted applet owns and tears down its refresh, animation, audio, picker and listeners.
 import { mountWorkbenchMenu } from '../workbenchMenu.js';
 import sessionModule from '../sessions.js';
+import { getWorkspaceId } from '../workspace.js';
 import { renderPermissionCard } from '../chatRenderer.js';
 import { MAX_CLANKS, STATE_TEXT, ROOM_LABELS, chooseChats, chatUnits, sceneUnits, placeUnits, liveLine, colourFor,
   stationFor, toolStation } from './clankshopModel.js';
 import { badgeSvg } from './clankshopArt.js';
-import { stationOrigin, factoryBackdrop, factoryRobot, driftBackdrop, driftCityBackdrop, driftStorefronts, driftCar, driftPickup, driftHazard, idleHousing } from './clankshopScenes.js';
+import { createDen } from './clankshopDen.js';
+import { districtArt, districtFacade, paintDistrict } from './clankshopDrift.js';
+import { factoryLight, factoryLandmark, stationOrigin, factoryBackdrop, factoryRobot, driftBackdrop, driftCityBackdrop, driftStorefronts, driftCar, driftPickup, driftHazard, idleHousing } from './clankshopScenes.js';
 import { canonicalUsage, derivePlay, ACTIVE_MODES, activeMode, actorRunKey, createPresentation, pressPhase,
   sampleUsage, PREVIEW_DEFAULT, PREVIEW_CALLS_MAX, PREVIEW_PACE_MAX, PRESS_CAPACITY, TOOL_CATEGORIES,
   createPreviewWorkers, resetPreviewCadence, advancePreviewCadence, driftCourse } from './clankshopModes.js';
@@ -20,6 +24,11 @@ import { frameClock } from '../graphics/scene-owner.js';
 import { createResourcePicker } from './resourcePicker.js';
 import { createStatsRefreshLifecycle } from '../statsLifecycle.js';
 import { createShopRollup } from './clankshopRollup.js';
+import { mountShopViews } from './clankshopViews.js';
+import { createClankshopHelp } from './clankshopHelp.js';
+import { createIdleGallery } from './clankshopIdle.js';
+import { createWorkshopNavigator, workerStatus, workshopCalls, workshopContribution, workshopTarget, workshopParent,
+  workshopGroup, workshopDetails, workerColour } from './clankshopWorkshop.js';
 const CUE_LEVELS = Object.freeze({
   activity_volume:'Activity music layer', pickup_volume:'Pickup voices', drift_volume:'Drift screech',
   dodge_volume:'Hazard dodges', tool_volume:'Tool sounds', alert_volume:'Alerts and completion',
@@ -27,8 +36,14 @@ const CUE_LEVELS = Object.freeze({
 const DEFAULT_SETTINGS = Object.freeze({version:1,drift_meter:'adaptive',drift_pickup_scale:'major',drift_style:'rally-house',
   ...Object.fromEntries(Object.keys(CUE_LEVELS).map(key=>[key,1])),mode:'workshop',motion:'system',intensity:'normal',drawn_actor_limit:8,followed_chat_limit:8,effects_budget:12,audio_enabled:false,music_enabled:true,hits_enabled:true,master_volume:.15,music_volume:.55,effects_volume:.8,background_audio:'silent',pause_in_background:false,completion_cue:true});
 
+const TRACK_TITLES = Object.freeze({
+  workshop:['Copper Relay', 'Glass Lathe', 'Rivet Shift'],
+  idle:['Lantern Glass', 'Pocket Dynamo', 'Cloud Spool'],
+  drift:['Slipstream', 'Night Relay', 'Tunnel Glass'],
+});
 const REFRESH_MS = 10000;
-const BACKGROUND_FRAME_MS = 250;
+const translatedLabel = text => globalThis.openClankI18n?.t?.(text) ?? text;
+
 const AUDIO_OPTIONS=new Set(['effects_budget','master_volume','music_volume','effects_volume',
   'background_audio','music_enabled','hits_enabled','completion_cue','drift_meter','drift_pickup_scale','drift_style',
   'activity_volume',...Object.values(CLANKSHOP_CUE_VOLUMES)]);
@@ -62,10 +77,11 @@ async function getJson(url, signal) {
 }
 
 export function createClankshopFeature() {
-  let sizeObserver = null, menu = null;
+  let sizeObserver = null, menu = null, workshopNav = null, shopViews = null, den = null;
   let root = null, win = null, stage = null, unitsLayer = null, listEl = null, lineEl = null, cardsEl = null, sendChat = null, sendText = null, sendNote = null, liveBox = null;
   let timer = null, abort = null, epoch = 0, observer = null, bound = [], toy = null, modeSelect = null, audioButton = null, audio = null, audioArmed = false, selectedDetail = null;
   let audioStatus=null, audioIssue='', audioAttempt=null, audioView=null, mixerSettings=null, mixerArmed=null, mixerScene=null;
+  let trackSelect=null, tracksByScene={};
   let preferenceWrites=Promise.resolve();
   const trafficByPanel=new WeakMap();
   let driftLayout={...DRIFT_DEFAULT};
@@ -75,19 +91,55 @@ export function createClankshopFeature() {
   let selectedUnitId=null, liveOnly=null, unitButtons=new Map(), refreshBtn=null;
   let profileBadges=null, badgeSelection=new Set(), galleryButton=null, scopeRevision=0;
   const permissionCards = new Map();
+  const streamOffers = new Map();
+  const previousSessions = new WeakSet();
+  let workspaceId = '';
+  function clearChatSurface() {
+    den.reset();
+    model.questions=[];
+    cardsEl.replaceChildren();
+    permissionCards.clear();
+    streamOffers.clear();
+    model.permissions.clear();
+    model.chats = [];
+    model.units = [];
+    model.loaded = false;
+    unitsLayer.replaceChildren();
+    workerSearch.value = sendText.value = sendNote.textContent = '';
+    sendChat.replaceChildren();
+    profileActor.replaceChildren();
+    profilePreview.replaceChildren();
+    clearSelection();
+  }
   let settings = {...DEFAULT_SETTINGS}, controls = new Map(), profilePicker = null, earnedLine = null;
   let profileActor = null, profileTheme = null, profilePreview = null, saveProfile = null, mascotData = null;
   let rollup = null, totals = null, statsLifecycle = null, workerSearch = null;
-  const model = { live: false, account: '', loaded: false, failures: 0, units: [], more: 0, permissions: new Map(), activity: new Map(), usage: new Map(), achievements: new Map(), chats: [] };
+  const gallery = createIdleGallery({onBoost:()=>{
+    if (audioArmed && viewVisible()) audio?.hit({kind:'pickup'});
+  }});
+  const model = { questions:[], uncertain:true, live: false, account: '', loaded: false, failures: 0, units: [], more: 0, permissions: new Map(), activity: new Map(), usage: new Map(), achievements: new Map(), chats: [] };
 
+  const ownsAccount = () => !!model.account && (!document.body.dataset.accountId || document.body.dataset.accountId===model.account);
   const minimized = () => !!win?.root?.classList.contains('modal-minimized');
   const viewVisible = () => !!root?.isConnected && !!win?.visible && !minimized() && !document.hidden;
-  const active = () => !!root?.isConnected && (!!win?.visible || minimized())
-    && (!viewPreferences().pause_in_background || (viewVisible() && document.hasFocus()));
+  // Hidden surfaces always sleep. Visible windows keep running unless the
+  // account explicitly requested pause on focus loss.
+  const active = () => viewVisible() && (!viewPreferences().pause_in_background || document.hasFocus());
 
+  function acceptHuman(human, fresh = false) {
+    const previous = totals?.human;
+    if (!Number.isSafeInteger(human?.total) || human.total < 0) return previous;
+    if (previous && human.generation < previous.generation) return previous;
+    if (previous && human.generation === previous.generation && human.total < previous.total) return previous;
+    if (fresh && previous?.enabled && human.enabled && human.generation === previous.generation
+        && human.total > previous.total && !preview && viewVisible() && viewMode() === 'drift') {
+      if (livePresentation.human(human.total - previous.total)) syncAnimation();
+    }
+    return human;
+  }
   async function refreshTotals({signal}) {
-    const account = model.account, mounted = root;
-    const current = () => root === mounted && model.account === account && !signal.aborted;
+    const account = model.account, mounted = root, scope = scopeRevision;
+    const current = () => root === mounted && scope === scopeRevision && model.account === account && !signal.aborted;
     try {
       const response = await fetch('/api/stats/v1/clankshop', {
         method:'POST', credentials:'same-origin', signal, headers:{'Content-Type':'application/json'},
@@ -97,17 +149,20 @@ export function createClankshopFeature() {
       const value = await response.json();
       if (!current() || value.account_id !== account) return;
       const previousTier = totals?.progression.tier;
-      totals = value;
-      rollup.update(totals);
+      totals = {...value, human:acceptHuman(value.human)};
+      if (!preview) rollup.update(totals);
+      gallery.update(totals, !!preview, !!preview?.paused);
+      if (viewMode()==='den') updateAttention();
       root.dataset.shopTier = String(totals.progression.tier);
       if (previousTier !== undefined && previousTier < totals.progression.tier && viewVisible() && !preview && !reduced())
         root.querySelector('.clankshop-visual').animate([{borderColor:'var(--accent,#f6be48)'}, {}], 850);
     } catch {
-      if (current()) rollup.update(totals, totals ? 'Refresh failed. Showing the last available totals.' : 'Account totals unavailable');
+      if (current() && !preview) rollup.update(totals, totals ? 'Refresh failed. Showing the last available totals.' : 'Account totals unavailable');
     }
   }
 
   function stopAudio() {
+    tracksByScene={};
     audioAttempt=null;
     audio?.close();
     audio=createClankshopAudio({onTiming:renderAudioTiming});
@@ -118,7 +173,7 @@ export function createClankshopFeature() {
 
   function syncAudio() {
     if (!audio || !audioButton || !audioStatus) return;
-    const scene=viewMode(), focused=document.hasFocus(), prefs=viewPreferences();
+    const scene=audioScene(), focused=document.hasFocus(), prefs=viewPreferences();
     const hidden=document.hidden || minimized() || !win?.visible || !root?.isConnected;
     const paused=!!preview?.paused, suspended=hidden || paused;
     const enabled=audioArmed || !!audioAttempt;
@@ -135,7 +190,14 @@ export function createClankshopFeature() {
         syncAudio();
       });
     }
-    if (mixerScene!==scene) { audio.setScene?.(scene); mixerScene=scene; }
+    if (mixerScene!==scene) {
+      audio.setScene?.(scene);
+      mixerScene=scene;
+      trackSelect.replaceChildren(...TRACK_TITLES[scene].map((text, value)=>el('option',{text,value})));
+    }
+    const selectedTrack=(preview?.tracksByScene ?? tracksByScene)[scene] ?? 0;
+    if (trackSelect.value!==String(selectedTrack)) trackSelect.value=String(selectedTrack);
+    if (audio.track?.()!==selectedTrack) audio.setTrack?.(selectedTrack);
     if (mixerSettings!==prefs || mixerArmed!==enabled) {
       audio.configure({...prefs,audio_enabled:enabled});
       mixerSettings=prefs;
@@ -198,6 +260,7 @@ export function createClankshopFeature() {
     }
   }
   function invalidateActivity() {
+    workshopNav?.stopTransfers();
     model.activity.clear(); model.usage.clear();
     lastObservation=null;
     livePresentation.suspend();
@@ -207,6 +270,7 @@ export function createClankshopFeature() {
 
   function listen(target, name, fn) { target.addEventListener(name, fn); bound.push(() => target.removeEventListener(name, fn)); }
 
+  const audioScene = () => viewMode()==='den' ? 'idle' : viewMode();
   const viewMode = () => preview?.mode || activeMode(settings.mode);
   const displayUnits = () => preview?.units || model.units;
   const presentation = () => preview?.display || livePresentation;
@@ -267,11 +331,17 @@ export function createClankshopFeature() {
   function releasePreview() {
     if (!preview) return;
     const armed=preview.savedAudioArmed;
+    const draft=preview.draft;
     preview = null;
+    den.reset();
+    workerSearch.value='';
+    sendText.value=draft.text;
     audioArmed=armed;
     resetAudioActivity();
     invalidateActivity();
     draw();
+    if (model.chats.some(chat=>chat.id===draft.chat)) sendChat.value=draft.chat;
+    rollup.update(totals);
     syncTimer();
     if (!totals) void statsLifecycle?.request('preview-ended');
     if (active()) void refresh().catch(() => {});
@@ -304,6 +374,19 @@ export function createClankshopFeature() {
     clearSelection();
     resetAudioActivity();
     preview = {...previewSetup(),drift:{...driftLayout},mode:activeMode(settings.mode),savedAudioArmed:audioArmed,audioIssue:'',viewSettings:{...settings}};
+    preview.draft={text:sendText.value,chat:sendChat.value};
+    workerSearch.value=sendText.value=sendNote.textContent='';
+    sendChat.replaceChildren();
+    unitsLayer.replaceChildren();
+    profileActor.replaceChildren();
+    profilePreview.replaceChildren();
+    rollup.update(null);
+    model.permissions.clear();
+    model.questions=[];
+    model.loaded=false;
+    model.units=[];
+    streamOffers.clear();
+    preview.tracksByScene={...tracksByScene};
     syncPreviewUnits();
     draw();
     syncTimer();
@@ -479,7 +562,7 @@ export function createClankshopFeature() {
       }
       for (const [key,{input,detail,unit}] of sliders) {
         input.value=String(preview.config[key]);
-        detail.textContent=`${input.value} ${unit}`;
+        detail.textContent=unit==='workers' ? input.value : `${input.value} ${unit}`;
       }
       let total=0, configured=0;
       actorRows.forEach(({row,category,rate,value},i)=>{
@@ -502,6 +585,7 @@ export function createClankshopFeature() {
   }
 
   function clearSelection() {
+    workshopNav?.reset();
     selectedUnitId = null;
     listEl?.replaceChildren();
     unitButtons.clear();
@@ -515,37 +599,108 @@ export function createClankshopFeature() {
 
   function drawWorkers() {
     const {drawn, extra, all} = sceneUnits(displayUnits(), viewPreferences().drawn_actor_limit);
+    const workshop = viewMode() === 'workshop';
+    const calls = workshop && !preview ? workshopCalls(model.activity) : new Map();
     placed = placeUnits(drawn, placed);
     if (!all.some(unit => unit.id === selectedUnitId)) selectedUnitId = null;
+    if (workshop) workshopNav.update({all,placed,selectedUnitId,reduced:reduced(),activity:model.activity,preview});
     const keep = new Set();
     const priority=new Set(drawn.map(unit=>unit.id));
     const query = workerSearch.value.trim().toLocaleLowerCase();
+    const focusedWorker = listEl.contains(document.activeElement) ? document.activeElement : null;
     const listed=[...drawn,...all.filter(unit=>!priority.has(unit.id))]
-      .filter(unit=>`${unit.name} ${unit.chatTitle}`.toLocaleLowerCase().includes(query)).slice(0,128);
+      .filter(unit=>!workshop || workshopNav.includes(unit))
+      .filter(unit=>[unit.name,unit.chatTitle,workerStatus[unit.state]].join(' ').toLocaleLowerCase().includes(query));
+    const groups = ['Needs attention','Active','Inactive'];
+    if (workshop) listed.sort((a,b)=>groups.indexOf(workshopGroup(a))-groups.indexOf(workshopGroup(b)));
+    listed.splice(128);
+    let lastGroup;
     for (const unit of listed) {
-      const {id,name,chatTitle,colour} = unit;
+      const {id,name,chatTitle} = unit;
+      const colour = workshop ? workerColour(root,unit) : unit.colour;
+      const parent = workshop && !preview && unit.parentRef ? workshopParent(unit,all) : null;
       let button = unitButtons.get(id);
       if (!button) {
         button = el('button',{type:'button',class:'cs-worker-button'});
         button.addEventListener('click',()=>selectUnit(id));
         unitButtons.set(id,button);
       }
-      const caption = `${name} · ${ROOM_LABELS[stationFor(unit)]} · ${visibleAction(unit)}`;
-      if (button.title !== caption) {
-        button.title=caption;
-        button.setAttribute('aria-label', [name, chatTitle===name ? null : chatTitle, ROOM_LABELS[stationFor(unit)], visibleAction(unit)].filter(Boolean).join(' · '));
-        button.replaceChildren(swatch(colour),el('span',{text:name}),el('small',{text:visibleAction(unit)}));
-      }
       button.setAttribute('aria-pressed',String(id===selectedUnitId));
       const row = button.parentElement || el('li',{},button);
+      const group = workshop ? workshopGroup(unit) : '';
+      let heading = row.querySelector('.cs-worker-group');
+      if (group && group !== lastGroup) {
+        if (!heading) {
+          heading = el('span',{class:'cs-worker-group',role:'heading','aria-level':'4'});
+          row.prepend(heading);
+        }
+        if (heading.dataset.group !== group) heading.dataset.group = heading.textContent = group;
+      } else heading?.remove();
+      lastGroup = group;
+      const detail = workshop ? workshopContribution(unit,model.activity.get(unit.chatId),calls) : '';
+      const status = workshop ? workerStatus[unit.state] : '';
+      const caption = [name, chatTitle===name ? null : chatTitle, status, ROOM_LABELS[stationFor(unit)],
+        visibleAction(unit), detail].filter(Boolean).join(' · ');
+      if (button.dataset.caption !== caption || button.dataset.colour !== colour) {
+        button.dataset.colour = colour;
+        button.dataset.caption = button.title = caption;
+        button.setAttribute('aria-label',caption);
+        const label = el('span',{class:'cs-worker-name'},el('bdi',{'data-user-content':'',text:name}));
+        if (status) label.append(el('span',{class:'cs-worker-status',text:status}));
+        button.replaceChildren(swatch(colour),label);
+        if (workshop && !preview && chatTitle !== name)
+          button.append(el('bdi',{class:'cs-worker-context','data-user-content':'',text:chatTitle}));
+        if (detail) button.append(el('span',{class:'cs-worker-counts'},
+          ...detail.split(' · ').map(text=>el('span',{text}))));
+        button.append(el('small',{text:visibleAction(unit)}));
+      }
+      row.dataset.state = unit.state;
+      let follow = row.querySelector('.cs-follow-worker');
+      if (workshop && !preview && model.account && model.chats.some(chat=>chat.id===unit.chatId)) {
+        if (!follow) {
+          follow=el('button',{type:'button',class:'cs-follow-worker',text:'↗'});
+          follow.addEventListener('click',()=>{
+            const current=workshopTarget(model,id,preview);
+            if (current) void openUnit(current).catch(()=>{ if (sendNote) sendNote.textContent='Could not open that chat.'; });
+          });
+          row.append(follow);
+        }
+        follow.title = ['Open chat',name,chatTitle===name ? null : chatTitle].filter(Boolean).join(' · ');
+        follow.setAttribute('aria-label',follow.title);
+      } else follow?.remove();
+      let parentLink = row.querySelector('.cs-worker-parent');
+      if (parent) {
+        if (!parentLink) {
+          parentLink = el('button',{type:'button',class:'cs-worker-parent'});
+          parentLink.addEventListener('click',()=>{
+            const current = workshopTarget(model,id,preview);
+            const target = workshopParent(current,model.units);
+            if (target && workshopTarget(model,target.id,preview)) void openUnit(target).catch(()=>{
+              if (sendNote) sendNote.textContent='Could not open that chat.';
+            });
+          });
+          row.append(parentLink);
+        }
+        const context = [parent.name,parent.chatTitle].join(' · ');
+        if (parentLink.dataset.context !== context) {
+          parentLink.dataset.context = context;
+          parentLink.replaceChildren(el('span',{text:'Open parent chat'}),' ↗ ',el('bdi',{'data-user-content':'',text:context}));
+        }
+      } else parentLink?.remove();
       if (listEl.children[keep.size] !== row) listEl.insertBefore(row,listEl.children[keep.size] || null);
       keep.add(id);
     }
     for (const [id,button] of unitButtons) if (!keep.has(id)) { button.parentElement?.remove(); unitButtons.delete(id); }
+    if (focusedWorker && document.activeElement !== focusedWorker) {
+      (focusedWorker.isConnected ? focusedWorker : workerSearch).focus({preventScroll:true});
+    }
     const selected = all.find(unit => unit.id === selectedUnitId);
     selectedOpen.hidden = !selected || !!preview;
     selectedOpen.textContent = selected?.requestRef ? 'Open question' : selected?.state === 'permission' ? 'Open chat permission' : 'Open chat';
-    if (selected) {
+    if (workshop && selected?.live && !preview) {
+      workshopDetails({el,root,node:selectedDetail,unit:selected,snapshot:model.activity.get(selected.chatId),
+        totals,calls,redraw:()=>selectUnit(selected.id)});
+    } else if (selected) {
       const chosenRoom = stationFor(selected);
       const parent = selected.parentRef && all.find(unit => unit.sessionId===selected.parentRef.sessionId && unit.actorId===selected.parentRef.nativeId);
       const parts = [selected.name, ROOM_LABELS[chosenRoom], visibleAction(selected),
@@ -554,7 +709,8 @@ export function createClankshopFeature() {
       selectedDetail.textContent=parts.filter(Boolean).join(' · ');
     } else if (query && !listed.length) selectedDetail.textContent='No matching workers.';
     else if (!query && all.length>listed.length) selectedDetail.textContent=`Showing ${listed.length} workers from the loaded pages.`;
-    else selectedDetail.textContent = all.length ? '' : 'No workers observed.';
+    else selectedDetail.textContent = all.length ? '' : workshop && !preview
+      ? 'Start a chat and enable Live, or use Debug to preview workers.' : 'No workers observed.';
     const badge = stage.querySelector('#cs-badge');
     const markup = badgeSvg(extra);
     if (badge.dataset.rendered !== markup) { badge.dataset.rendered=markup; badge.innerHTML=markup; }
@@ -594,21 +750,18 @@ export function createClankshopFeature() {
       const track=panel.tracks.get(actorRunKey(unit));
       const phase = unit.state === 'working' ? (unit.currentAction ? pressPhase(track) : 'waiting') : unit.state;
       const [title, body, signal, label] = node.children;
-      const artwork = JSON.stringify([unit.room,unit.state,phase,unit.colour,track?.charge,scale]);
+      const colour = workerColour(root,unit);
+      const artwork = JSON.stringify([unit.room,unit.state,phase,colour,track?.charge,scale]);
       if (node.dataset.rendered !== artwork) {
         node.dataset.rendered=artwork;
         body.setAttribute('transform',`scale(${scale})`);
-        body.innerHTML=factoryRobot({colour:unit.colour,phase,room:unit.room,state:unit.state,charge:track?.charge || 0});
+        body.innerHTML=factoryRobot({colour,phase,room:unit.room,state:unit.state,charge:track?.charge || 0});
         node.dataset.workerState=phase;
         signal.textContent=({permission:'!',question:'?',failed:'!',waiting:'···',unavailable:'–',starting:'›',done:'✓'})[phase] || '';
       }
-      const detail=`${unit.name} · ${ROOM_LABELS[unit.room]} · ${visibleAction(unit)}`;
+      const detail=[unit.name,ROOM_LABELS[unit.room],workerStatus[unit.state]].filter(Boolean).join(' · ');
       if (title.textContent!==detail) title.textContent=detail;
-      const letters=Array.from(unit.name);
-      const caption=letters.length>8 ? letters.slice(0,7).join('')+'…' : unit.name;
-      if (label.textContent!==caption) label.textContent=caption;
-      const position=`translate(${x}px,${y}px)`;
-      if (node.style.transform !== position) node.style.transform=position;
+      workshopNav.paint({unit,node,body,label,signal,x,y,scale,phase,selected:unit.id===selectedUnitId});
       node.classList.toggle('cs-selected-sprite',unit.id===selectedUnitId);
       existing.delete(unit.id);
     }
@@ -623,13 +776,24 @@ export function createClankshopFeature() {
             : phase === 'settled' ? (track.releases ? `Last stamp · ${track.batch} calls` : 'Settled')
             : `${{stamp:'Stamping',landing:'Part landing',settling:'Settling'}[phase]} · ${track.batch} calls`;
         }
-        workerReadout(unit.id, `${ROOM_LABELS[unit.room]} · ${detail}`);
+        // Keep the actual action visible even while a stamp animation runs.
+        const action = unit.currentAction && detail !== unit.currentAction ? unit.currentAction : null;
+        workerReadout(unit.id, [ROOM_LABELS[unit.room], action, detail].filter(Boolean).join(' · '));
       }
     }
   }
 
-  function draw() {
+  function updateLight() {
+    const light = factoryLight(new Date());
+    ['sky','haze','lamp','reflection'].forEach((key,i)=>{
+      const name = '--cs-' + key;
+      if (root.style.getPropertyValue(name) !== light[i]) root.style.setProperty(name,light[i]);
+    });
+  }
+
+  function draw(completionKey) {
     if (!root) return;
+    updateLight();
     drawWorkers();
     syncTraffic(presentation(),displayUnits());
     updateMode(performance.now(),true);
@@ -660,7 +824,13 @@ export function createClankshopFeature() {
       sendChat.replaceChildren(...model.chats.map(chat=>el('option',{value:chat.id,text:chat.name || 'Untitled chat'})));
       if (model.chats.some(chat=>chat.id===chosen)) sendChat.value=chosen;
       drawCards(); drawProfile();
-    } else cardsEl.replaceChildren();
+    } else {
+      cardsEl.replaceChildren();
+      for (const [key, holder] of permissionCards) {
+        if (!holder.querySelector('[data-permission-receipt="true"]')) permissionCards.delete(key);
+      }
+    }
+    updateAttention(completionKey);
     syncAnimation();
   }
 
@@ -678,12 +848,12 @@ export function createClankshopFeature() {
     const unit=matches[0], dark=profileTheme?.value === 'dark', bg=dark?'#191A1E':'#F4EAD2', ink=dark?'#F4EAD2':'#191A1E';
     const badges=earnedIds().filter(id=>badgeSelection.has(id)).slice(0,3);
     const badgeLabels=badges.map((id,i)=>`<text x="200" y="${183+i*14}" fill="${ink}" font-family="sans-serif" font-size="10">Earned · ${xml(MILESTONES[id] || id)}</text>`).join('');
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="Observed Clank profile"><rect width="480" height="240" rx="18" fill="${bg}"/><image x="40" y="45" width="130" height="130" href="${mascotData}"/><text x="200" y="115" fill="${ink}" font-family="sans-serif" font-size="24">${xml(unit.name)}</text><text x="200" y="145" fill="${ink}" font-family="sans-serif" font-size="12" textLength="240" lengthAdjust="spacingAndGlyphs">Actor: ${xml(unit.actorId)} · revision ${unit.executionRevision}</text><text x="200" y="165" fill="${ink}" font-family="sans-serif" font-size="12" textLength="240" lengthAdjust="spacingAndGlyphs">Session: ${xml(unit.sessionId)}</text>${badgeLabels}</svg>`;
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 240" role="img" aria-label="Observed Clank profile"><rect width="480" height="240" rx="18" fill="${bg}"/><image x="40" y="45" width="130" height="130" href="${mascotData}"/><text x="200" y="115" fill="${ink}" font-family="sans-serif" font-size="24">${xml(unit.name===unit.actorId || unit.name===unit.sessionId ? "Clank" : unit.name)}</text>${badgeLabels}</svg>`;
   }
   function drawProfile() {
     if (!profileActor || !profilePreview || !saveProfile) return;
     const selected=profileActor.value;
-    const actors=model.account && model.live ? model.units.filter((unit)=>unit.live && Number.isSafeInteger(unit.executionRevision)) : [];
+    const actors=!preview && model.account && model.live ? model.units.filter((unit)=>unit.live && Number.isSafeInteger(unit.executionRevision)) : [];
     profileActor.replaceChildren(el('option',{value:'',text:'Choose an observed actor'}),...actors.map((unit)=>el('option',{value:profileKey(unit),text:`${unit.name} — ${unit.chatTitle}`})));
     profileActor.value=actors.filter((unit)=>profileKey(unit)===selected).length===1 ? selected : '';
     const ids=earnedIds(), chipMarkup=JSON.stringify(ids);
@@ -718,14 +888,18 @@ export function createClankshopFeature() {
   }
 
   async function openUnit(unit) {
-    if (preview || !model.account || !model.chats.some(chat=>chat.id===unit.chatId)) return;
+    if (preview || !ownsAccount() || !model.chats.some(chat=>chat.id===unit.chatId)) return;
     const account=model.account, request=unit.requestRef, permission=unit.permissionRef;
+    const scope=scopeRevision;
     await sessionModule.selectSession(unit.chatId,{preserveComposer:false});
     if (!request && !permission) return;
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
-    if (!root || preview || account!==model.account || sessionModule.getCurrentSessionId()!==unit.chatId
+    if (!root || preview || account!==model.account || scope!==scopeRevision ||
+        !visibleChats().shown.some(row=>row.id===unit.chatId) || sessionModule.getCurrentSessionId()!==unit.chatId
         || !model.units.some(item=>actorRunKey(item)===actorRunKey(unit))) return;
     let card;
+    if (request && !model.questions.some(row=>actorRunKey(row)===actorRunKey(unit)
+        && row.requestRef.questionRef===request.questionRef)) return;
     if (request) card=[...document.querySelectorAll('.mimo-question-card')].find(node=>node.dataset.sessionId===unit.chatId
       && node.dataset.requestId===request.requestID && node.dataset.actorSessionId===request.sessionId
       && node.dataset.actorId===request.actorId && node.dataset.questionRef===request.questionRef
@@ -742,8 +916,15 @@ export function createClankshopFeature() {
 
   function mountMode(mode) {
     if (toy.dataset.mode === mode) return;
+    if (toy.dataset.mode === 'idle') gallery.unmount();
     toy.dataset.mode = mode;
     fields = new Map();
+    den.setVisible(mode==='den' && active());
+    if (mode === 'den') {
+      toy.replaceChildren(den.node);
+      playStatus.replaceChildren();
+      return;
+    }
     if (mode === 'workshop') {
       toy.replaceChildren();
       playStatus.replaceChildren();
@@ -757,12 +938,12 @@ export function createClankshopFeature() {
     const stat = (label, key, initial) => el('div', {class:'cs-stat'}, el('small', {text:label}), value(key, initial));
     if (mode === 'drift') {
       fields.set('gate-nodes',new Map());
-      const course = el('div', {class:'cs-course','aria-hidden':'true'});
-      course.innerHTML = `<svg viewBox="-18 0 396 640" focusable="false">
+      const course = el('div', {class:'cs-course',role:'group','aria-label':'Drift controls'});
+      course.innerHTML = `<svg viewBox="-18 0 396 640" focusable="false" aria-hidden="true">
         <defs><linearGradient id="cs-drift-road-fill" x2="0" y2="1">
           <stop stop-color="var(--clanker-raised,var(--panel,#34373e))"/>
           <stop offset="1" stop-color="var(--clanker-well,var(--bg,#191a1e))"/>
-        </linearGradient></defs>
+        </linearGradient>${districtArt()}</defs>
         <g class="cs-drift-city" transform="translate(-18) scale(1.1 1)">${driftCityBackdrop()}</g>
         <g class="cs-drift-industrial" transform="translate(-18) scale(1.1 1)" hidden>${driftBackdrop()}</g>
         <g class="cs-traffic-strips"></g>
@@ -773,16 +954,90 @@ export function createClankshopFeature() {
           <path d="M-31 30q-3 24-16 40m78-40q-3 24-16 40"/>
         </g>
         <g class="cs-storefronts">${driftStorefronts()}</g>
+        <g class="cs-strike" transform="translate(180 541)">
+          <path class="cs-strike-line" d="M-153 0H153"/>
+          ${[-108,0,108].map(x => `<g transform="translate(${x})" class="cs-receptor">
+            <ellipse rx="43" ry="19"/>
+            <path d="M-19 -4L0 4L19 -4"/>
+          </g>`).join('')}
+        </g>
         <g class="cs-encounters"/>
         <g class="cs-drift-car-svg"><g transform="scale(.94)">${driftCar()}</g></g>
+        <g class="cs-strike-flare" fill="none" stroke-linecap="round">
+          <path d="M-50 0h-8m11-21 -6-5m23-13 -4-8m84 47h8m-11-21 6-5m-23-13 4-8"/>
+          <ellipse rx="51" ry="33"/>
+        </g>
+        <g class="cs-beat-edge" pointer-events="none" fill="none" stroke="var(--drive-gold)" opacity="0">
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="15" opacity=".05"/>
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="7" opacity=".09"/>
+          <rect x="-18" width="396" height="640" rx="10" stroke-width="3" opacity=".24"/>
+        </g>
       </svg>`;
-      for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial'])
+      for (const key of ['track','rails','lanes','encounters','car-trails','drift-car-svg','traffic-strips','storefronts','drift-city','drift-industrial','strike','strike-flare'])
         fields.set(key,course.querySelector('.cs-'+key));
+      const steer = lane => {
+        if (viewMode() !== 'drift' || preview?.paused || !course.isConnected) return;
+        presentation().steer(lane,audio?.driftTimeline?.());
+        updateMode(performance.now(),true);
+        syncAnimation();
+      };
+      const drive = (lane,text,label) => {
+        const button = el('button',{type:'button',text,'aria-label':label,title:label});
+        // Judge at contact, independent of how long the finger or key is held.
+        // Keep the native click path for assistive technology and older clients.
+        button.addEventListener('pointerdown',event=>{
+          if (event.isPrimary && event.button===0) steer(lane);
+        });
+        button.addEventListener('click',event=>{
+          if (!event.detail || !window.PointerEvent) steer(lane);
+        });
+        fields.set('drive-'+lane,button);
+        return button;
+      };
+      const pads = el('div',{class:'cs-drive-pads'},drive(0,'←','Left lane'),drive(1,'↑','Centre lane'),drive(2,'→','Right lane'));
+      const auto = drive(null,'Auto','Automatic steering');
+      auto.className='cs-drive-auto';
+      const judgement=el('div',{class:'cs-drive-result','aria-hidden':'true'},
+        value('drift-result',''),value('drift-chain',''));
+      fields.set('judgement',judgement);
+      course.append(auto,pads,judgement);
+      course.addEventListener('keydown',event=>{
+        if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        if (event.key===' ' || event.key==='Enter') {
+          event.preventDefault();
+          event.stopPropagation();
+          if (!event.repeat) event.target.click();
+          return;
+        }
+        const lane = ['ArrowLeft','ArrowUp','ArrowRight'].indexOf(event.key);
+        if (lane<0 && event.key!=='ArrowDown') return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (!event.repeat) steer(lane<0 ? null : lane);
+      });
       const stats = el('div',{class:'cs-drift-stats'},el('h3',{text:'Mega Highway'}),
+        stat('Game points','drift-score','0'),stat('Streak','drift-streak','0'),
+        stat('Next lane','drift-next','—'),
         stat('Course speed','speed','0 / 100'),stat('Pickups','pickups','0'),stat('Hazards avoided','dodges','0'),stat('Drifts','drifts','0'),stat('Curviness','curviness','0%'),stat('Total tool calls','worker-calls','0'),stat('Time signature','meter','—'),stat('Tempo','music-bpm','—'),
         el('p',{class:'cs-maneuver'},value('maneuver','Parked')));
+      const offset=el('input',{type:'range',min:-300,max:300,step:5,dir:'ltr','aria-label':'Timing offset'});
+      const reset=el('button',{type:'button',text:'Reset timing'});
+      const calibrate=ms=>{
+        if (viewMode()!=='drift' || !course.isConnected) return;
+        presentation().calibrate(ms);
+        updateMode(performance.now(),true);
+      };
+      offset.addEventListener('input',()=>calibrate(offset.valueAsNumber));
+      reset.addEventListener('click',()=>calibrate(0));
+      fields.set('timing-slider',offset);
+      const calibration=el('details',{class:'cs-calibration'},
+        el('summary',{text:'Timing calibration'}),
+        el('p',{text:'Positive values delay pickups. Use this if you hear the beat late.'}),
+        el('label',{},el('span',{text:'Timing offset'}),value('timing-offset','0 ms'),offset),reset);
       toy.replaceChildren(course);
-      playStatus.replaceChildren(stats);
+      fields.set('beat-edge',course.querySelector('.cs-beat-edge'));
+      fields.set('exhaust',course.querySelectorAll('.cs-exhaust'));
+      playStatus.replaceChildren(stats,calibration);
       return;
     }
     const meter = (key, label, ceiling) => {
@@ -801,6 +1056,7 @@ export function createClankshopFeature() {
     playStatus.replaceChildren(el('h3',{text:'Idle'}),el('div',{class:'cs-meter-panel'},
       meter('tools','Tool calls / s',14),meter('input','Input tokens / s',1300),meter('output','Output tokens / s',1300)),
       el('p',{class:'cs-mode-summary'},value('totals','Usage unavailable')));
+    gallery.mount(playStatus, machine);
   }
 
   function setText(key, value) {
@@ -816,36 +1072,65 @@ export function createClankshopFeature() {
   function updateMode(now, force = false) {
     if (!stage || !toy) return;
     const mode = viewMode(), simulated = !!preview;
-    root.dataset.clankshopMode = mode;
+    if (root.dataset.clankshopMode !== mode) root.dataset.clankshopMode = mode;
     root.toggleAttribute('data-clankshop-preview', simulated);
     root.toggleAttribute('data-preview-paused', !!preview?.paused);
-    toy.hidden = mode === 'workshop';
-    stage.hidden = mode !== 'workshop';
+    if (toy.hidden !== (mode === 'workshop')) toy.hidden = mode === 'workshop';
+    if (stage.hidden !== (mode !== 'workshop')) stage.hidden = mode !== 'workshop';
     const still = reduced();
     root.classList.toggle('cs-reduced', still);
     root.classList.toggle('cs-full', viewPreferences().motion === 'full');
     mountMode(mode);
-    if (still && mode === 'idle') fields.get('machine').querySelector('.cs-idle-eye').style.translate = '';
+    if (mode === 'den') return;
+    if (mode === 'idle') gallery.update(totals, simulated, !!preview?.paused);
+
     const panel = presentation();
     const reading = panel.reading();
-    const pulse = panel.active() && !still ? (audio?.beatPhase() || 0) : 1;
-    root.style.setProperty('--cs-pulse', String(1 - pulse));
     const lightFrame = force || now - lastReadoutAt >= 240;
     if (lightFrame) lastReadoutAt = now;
     if (mode === 'workshop') { paintWorkshop(lightFrame); return; }
     if (mode === 'drift') {
       const road = panel.road;
-      if (lightFrame) {
+      // Keep beat feedback inside the SVG. Rewriting the applet's inline
+      // style also forces a synchronous visibility check by its window menu.
+      const glow = panel.active() && !still ? 1 - (audio?.beatPhase() || 0) : 0;
+      if (fields.get('glow') !== glow) {
+        fields.get('beat-edge').setAttribute('opacity',glow.toFixed(3));
+        fields.set('glow',glow);
+      }
+      // Still mode needs every timing boundary, but no scenery interpolation.
+      const gate=road.gates[0];
+      const cue=[gate?.id,gate?.ready,road.glint>0,road.judgement,road.streak,road.targetLane].join('/');
+      const changed=fields.get('drift-cue')!==cue;
+      if (changed) fields.set('drift-cue',cue);
+      if (lightFrame || changed) {
+        const slider=fields.get('timing-slider');
+        const ms=road.calibrationMs;
+        if (fields.get('calibration-ms')!==ms) {
+          fields.set('calibration-ms',ms);
+          if (slider.valueAsNumber!==ms) slider.value=String(ms);
+          const display=(ms>0 ? '+' : '')+ms+' ms';
+          slider.setAttribute('aria-valuetext',display);
+          setText('timing-offset',display);
+        }
+        setText('drift-score',road.score.toLocaleString());
+        setText('drift-streak',String(road.streak));
+        setText('drift-next',['Left','Centre','Right'][road.gates[0]?.pickup] ?? '—');
+        for (const lane of [null,0,1,2]) {
+          const button=fields.get('drive-'+lane);
+          button.setAttribute('aria-pressed',String(lane===(road.manual ? road.targetLane : null)));
+          button.disabled=!!preview?.paused;
+        }
         setText('speed', `${Math.round((road.speed / .75) * 100)} / 100`);
         setText('pickups', String(road.pickups));
         setText('dodges', String(road.dodges));
         setText('maneuver', road.maneuver);
         setText('worker-calls',road.actions.toLocaleString());
         setText('drifts',String(road.driftCount));
-        renderAudioTiming({meter:audio?.driftMeter(),bpm:audio?.driftBpm()});
+        renderAudioTiming({meter:audio?.driftMeter(),bpm:road.bpm});
         setText('curviness',Math.round(road.curviness/1.25*100)+'%');
       }
-      if (!still || lightFrame) paintRoad(panel,still);
+      if (!still || changed || force) paintRoad(panel,still);
     } else {
       const burst = reading.pace > 0 && !reading.coasting
         ? (still ? .34 : Math.max(0, 1 - reading.age / .8)) : 0;
@@ -889,7 +1174,7 @@ export function createClankshopFeature() {
         const usage = [...model.usage.values()].flatMap(snapshot => snapshot.items || []);
         const events=[...model.activity.values()].flatMap(snapshot=>[...snapshot.events.values()]);
         const play=derivePlay(events,usage);
-        const tokens=play.tokens===null ? 'Reported token totals unavailable' :
+        const tokens=play.tokens===null ? translatedLabel('Reported token totals unavailable') :
           `${play.tokens.toLocaleString()} reported tokens · ${play.unassignedTokens.toLocaleString()} unassigned`;
         setText('totals',`${tokens} · ${play.points} play points in loaded snapshots`);
       }
@@ -897,7 +1182,7 @@ export function createClankshopFeature() {
     if (lightFrame) {
       if (mode === 'drift') {
         for (const car of visibleTraffic(panel)) {
-          workerReadout(car.unit.id,`${car.total} calls · ${trafficRate(car)>0 ? 'Driving' : 'Quiet'}`);
+          workerReadout(car.unit.id,`${car.total} calls · ${translatedLabel(trafficRate(car)>0 ? 'Driving' : 'Quiet')}`);
         }
       } else {
         for (const unit of displayUnits()) {
@@ -913,44 +1198,107 @@ export function createClankshopFeature() {
 
   function paintRoad(panel,still) {
     const {road}=panel;
-    const distance = road.distance + (preview || still ? 0 : cruise);
+    const distance = still ? 0 : road.distance + (preview ? 0 : cruise);
     const turn = preview || still ? 0 : steering;
+    const curve = still ? .4 : road.curviness;
+    const config = driftConfig();
+    const y = ahead => 541 - (ahead / ROAD_HORIZON) * 387;
+    // A single projected centre serves the track, rails, dividers and branches.
+    // Keep fixed projection data scoped to the mounted course.
+    let mesh=fields.get('road-mesh');
+    if (!mesh) {
+      const vertices=Array.from({length:18},(_,i)=>{
+        const ahead=ROAD_HORIZON-i*ROAD_HORIZON/17;
+        const depth=1-ahead/ROAD_HORIZON;
+        return {ahead, width:46+111*depth, bend:16*depth+32*Math.sin(Math.PI*depth),
+          row:' '+y(ahead).toFixed(1), centre:180};
+      });
+      mesh={vertices,branches:vertices.filter(point=>point.ahead>=.27)};
+      fields.set('road-mesh',mesh);
+    }
     const x = (ahead, lane) => {
-      const depth = 1 - ahead / 1.23;
+      const depth = 1 - ahead / ROAD_HORIZON;
       const bend = 16*depth + 32*Math.sin(Math.PI*depth);
-      return 180 + driftCourse(distance + ahead)*road.curviness*bend + turn*bend*.16 + (46 + 111*depth)*lane;
+      return 180 + driftCourse(distance + ahead)*curve*bend + turn*bend*.16 + (46 + 111*depth)*lane;
     };
-    const y = ahead => 541 - (ahead / 1.23) * 387;
     const laneX = (ahead, lane) => x(ahead,(lane - 1) * .69);
-    const vertices = Array.from({length:18}, (_, i) => 1.23 - i * 1.23 / 17);
-    const path = lane => vertices.map((ahead, i) => `${i ? 'L' : 'M'}${x(ahead,lane).toFixed(1)} ${y(ahead).toFixed(1)}`).join('');
-    const left = path(-1) + 'L0 640', right = path(1) + 'L360 640';
-    fields.get('track').setAttribute('d', left + 'H360' + [...vertices].reverse().map(ahead => `L${x(ahead,1).toFixed(1)} ${y(ahead).toFixed(1)}`).join('') + 'Z');
-    fields.get('rails').setAttribute('d', left + right);
-    const spaghetti = driftConfig().route === 'spaghetti';
-    fields.get('drift-city').toggleAttribute('hidden',spaghetti);
-    fields.get('drift-industrial').toggleAttribute('hidden',!spaghetti);
-    const lanes = fields.get('lanes');
-    lanes.setAttribute('d', path(-.34) + `L${x(0,-.34)-15} 640` + path(.34) + `L${x(0,.34)+15} 640`);
-    lanes.setAttribute('stroke-dashoffset', String(-Math.round(distance * 95) % 17));
-    paintRoadside({x,y,vertices,distance});
+    // A lane input, judgement or reduced-motion cue needn't repaint scenery.
+    if (distance!==mesh.distance || curve!==mesh.curve || turn!==mesh.turn ||
+        config.route!==mesh.route || config.density!==mesh.density || config.separation!==mesh.separation) {
+      let left='',right='',back='',innerLeft='',innerRight='';
+      for (const point of mesh.vertices) {
+        const {ahead,bend,width,row}=point;
+        const centre=180+driftCourse(distance+ahead)*curve*bend+turn*bend*.16;
+        point.centre=centre;
+        const command=left ? 'L' : 'M';
+        const outerRight=(centre+width).toFixed(1)+row;
+        left+=command+(centre-width).toFixed(1)+row;
+        right+=command+outerRight;
+        back='L'+outerRight+back;
+        innerLeft+=command+(centre-width*.34).toFixed(1)+row;
+        innerRight+=command+(centre+width*.34).toFixed(1)+row;
+      }
+      left+='L0 640';
+      fields.get('track').setAttribute('d',left+'H360'+back+'Z');
+      fields.get('rails').setAttribute('d',left+right+'L360 640');
+      const lanes=fields.get('lanes');
+      lanes.setAttribute('d',innerLeft+`L${x(0,-.34)-15} 640`+innerRight+`L${x(0,.34)+15} 640`);
+      const dash=-Math.round(distance*95)%17;
+      if (dash!==mesh.dash) lanes.setAttribute('stroke-dashoffset',String(dash));
+      if (config.route!==mesh.route) {
+        fields.get('drift-city').toggleAttribute('hidden',config.route==='spaghetti');
+        fields.get('drift-industrial').toggleAttribute('hidden',config.route!=='spaghetti');
+      }
+      paintRoadside({x,y,mesh,distance,config});
+      Object.assign(mesh,{distance,curve,turn,dash,route:config.route,density:config.density,separation:config.separation});
+    }
     const car = fields.get('drift-car-svg');
-    const posture = `translate(${laneX(0,road.lane)} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
+    const carX = laneX(0,still ? road.targetLane : road.lane);
+    const posture = `translate(${carX} ${y(0)}) rotate(${still ? 0 : road.yaw + turn})`;
     car.setAttribute('transform',posture);
     const crew=Array.from(trafficByPanel.get(panel)?.values() || []);
     const energy=crew.reduce((sum,member)=>sum+trafficRate(member),0);
-    car.style.setProperty('--cs-exhaust',String(still ? 0 : Math.min(.9,energy/12)));
+    const exhaust = still ? 0 : Math.min(.9,energy/12);
+    if (mesh.exhaust!==exhaust) {
+      for (const flame of fields.get('exhaust')) flame.setAttribute('opacity',String(exhaust));
+      mesh.exhaust=exhaust;
+    }
     const livery=crew.length ? crew[road.pickups % crew.length].unit.colour : '#75d8dc';
-    car.style.setProperty('--cs-livery',livery);
-    car.classList.toggle('cs-car-glint', road.glint > 0);
+    if (mesh.livery!==livery) {
+      car.setAttribute('color',livery);
+      mesh.livery=livery;
+    }
+    car.classList.toggle('cs-car-glint', !still && road.glint > 0 && road.judgement!=='miss');
+    const result={perfect:'Perfect',good:'Good',miss:'Miss',auto:'Hit'}[road.judgement];
+    const judgement=fields.get('judgement'), hide=!(road.glint>0 && result);
+    if (judgement.hidden!==hide) judgement.hidden=hide;
+    setText('drift-result',result || '');
+    setText('drift-chain',road.streak ? ' ×'+road.streak : '');
     const trails = fields.get('car-trails');
     trails.setAttribute('transform',posture);
     trails.setAttribute('opacity',still ? '0' : String(road.driftTime>0 ? .85 : Math.min(.28,Math.abs(road.yaw)/65)));
     const visible = road.gates.filter(gate => !gate.passed && gate.at - road.distance <= 1.23);
+    paintDistrict(fields,road,still,visible.length);
+    const strike=fields.get('strike'), flare=fields.get('strike-flare');
+    strike.setAttribute('transform',`translate(${x(0,0)} ${y(0)})`);
+    for (let lane=0;lane<3;lane++) {
+      const next=visible[0];
+      const receptor=strike.children[lane+1];
+      receptor.classList.toggle('cs-aim',next?.pickup===lane);
+      receptor.classList.toggle('cs-ready',next?.pickup===lane && next.ready);
+    }
+    const flash=still || road.judgement==='miss' ? 0 : Math.min(1,road.glint/.55);
+    if (mesh.flash!==flash) {
+      flare.setAttribute('opacity',String(flash));
+      mesh.flash=flash;
+    }
+    if (flash) flare.setAttribute('transform',`translate(${carX} ${y(0)}) scale(${1.55-.55*flash})`);
     const spots = fields.get('encounters'), nodes=fields.get('gate-nodes');
     const keep=new Set();
     for (const gate of visible) {
-      const ahead=gate.at-road.distance;
+      // Keep a discrete, stable next-lane cue when motion is reduced.
+      if (still && gate!==visible[0]) continue;
+      const ahead=still ? .42 : gate.at-road.distance;
       const scale=.38+.62*Math.max(0,1-ahead/1.23);
       for (const [lane,art,kind] of [[gate.pickup,driftPickup,'pickup'],[gate.hazard,driftHazard,'hazard']]) {
         if (lane===null) continue;
@@ -958,7 +1306,7 @@ export function createClankshopFeature() {
         let group=nodes.get(key);
         if (!group) {
           group=document.createElementNS(SVG_NS,'g');
-          group.innerHTML=kind==='pickup' ? art(gate.kind) : art();
+          group.innerHTML=kind==='pickup' ? `<path class="cs-note-tail" d="M0 -17V-41m0 -10v-6"/>${art(gate.kind)}` : art();
           spots.append(group);
           nodes.set(key,group);
         }
@@ -969,15 +1317,13 @@ export function createClankshopFeature() {
     for (const [key,group] of nodes) if (!keep.has(key)) { group.remove(); nodes.delete(key); }
   }
 
-  function paintRoadside({x,y,vertices,distance}) {
-    const {route,density,separation}=driftConfig();
+  function paintRoadside({x,y,mesh,distance,config}) {
+    const {route,density,separation}=config;
     const spaghetti=route==='spaghetti', spread=separation/100;
     const branchCount=2;
     const stripLayer=fields.get('traffic-strips');
-    const roadX=(ahead,side,branch)=>{
-      const centre=x(ahead,0);
-      if (!spaghetti) return centre;
-      const rail=x(ahead,side);
+    const roadX=({ahead,centre,width},side,branch)=>{
+      const rail=centre+width*side;
       const margin=Math.max(0,side<0 ? rail-9 : 351-rail);
       const share=branch===0 ? .40-.25*spread : .61+.30*spread;
       const d=clampTraffic((ROAD_HORIZON-ahead)/.43,0,1), join=d*d*(3-2*d);
@@ -986,8 +1332,7 @@ export function createClankshopFeature() {
     };
     const paths=[];
     for (const side of spaghetti ? [-1,1] : []) for (let branch=0; branch<branchCount; branch++) {
-      const samples=vertices.filter(ahead=>ahead>=.27);
-      paths.push(samples.map((ahead,i)=>`${i?'L':'M'}${roadX(ahead,side,branch).toFixed(1)} ${y(ahead).toFixed(1)}`).join(''));
+      paths.push(mesh.branches.map((point,i)=>`${i?'L':'M'}${roadX(point,side,branch).toFixed(1)}${point.row}`).join(''));
     }
     if (stripLayer.dataset.route!==route) {
       stripLayer.dataset.route=route;
@@ -1006,14 +1351,14 @@ export function createClankshopFeature() {
       strip.lastElementChild.setAttribute('stroke-dashoffset',String(-Math.round(distance*73)%17));
     }
     const storefronts=fields.get('storefronts');
-    storefronts.toggleAttribute('hidden',spaghetti);
+    if (mesh.route!==route) storefronts.toggleAttribute('hidden',spaghetti);
     if (spaghetti) return;
     const count=4+Math.round(density*.05);
     // Project repeated roadside billboards in depth order. Mirror the building
     // geometry on the left so each lit street face points toward the roadway.
     for (let i=0;i<storefronts.children.length-1;i++) {
       const node=storefronts.children[i+1], pair=Math.floor(i/2), side=i%2 ? 1 : -1;
-      node.toggleAttribute('hidden',pair>=count);
+      if (mesh.count!==count) node.toggleAttribute('hidden',pair>=count);
       if (pair>=count) continue;
       const travel=distance*3.2+(side>0 ? .33 : 0);
       const depth=(pair+travel%1)/count;
@@ -1021,10 +1366,13 @@ export function createClankshopFeature() {
       const scale=.11+depth*depth*.99;
       const base=x(ahead,side)+side*(3+5*depth);
       node.setAttribute('transform',`translate(${base.toFixed(1)} ${y(ahead).toFixed(1)}) scale(${(side*scale).toFixed(3)} ${scale.toFixed(3)})`);
-      const variant=((Math.floor(travel)-pair)%4+4)%4;
-      const href='#cs-facade-'+variant;
-      if (node.getAttribute('href')!==href) node.setAttribute('href',href);
+      if (mesh.count!==count || mesh.route!==route ||
+          Math.floor(travel)!==Math.floor(mesh.distance*3.2+(side>0 ? .33 : 0))) {
+        const variant=districtFacade(travel,pair,side);
+        node.setAttribute('href','#cs-facade-'+variant);
+      }
     }
+    mesh.count=count;
   }
 
   function warmFrame(dt, frameNow, paint) {
@@ -1033,10 +1381,11 @@ export function createClankshopFeature() {
     if (!preview) steering *= Math.exp(-dt * 3);
     if (preview) previewClock(dt, paint);
     const multiplier=driftConfig().pace;
-    panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier);
+    panel.advance(dt,viewPreferences().intensity,!!preview || driftShown,multiplier,driftShown ? audio?.driftTimeline?.() : undefined);
     if (preview || driftShown) advanceTraffic(panel,dt);
     const cues=panel.cues(), ambient=panel.ambientCues();
     if (!paint) return;
+    if (viewMode() === 'idle') gallery.advance(dt, !!preview);
     if (!driftShown) cues.push(...ambient);
     if (driftShown) {
       if (panel.road.dodges>dodges) cues.unshift({kind:'dodge',label:'Hazard avoided'});
@@ -1048,7 +1397,7 @@ export function createClankshopFeature() {
   }
 
   // Only the scenery moves while waiting. Keep gates on the scored course.
-  let cruise = 0, steering = 0, phase = 0;
+  let cruise = 0, steering = 0;
   function resting() {
     return !preview && !livePresentation.active() && viewVisible() && !reduced()
       && ['idle','drift'].includes(viewMode());
@@ -1059,62 +1408,55 @@ export function createClankshopFeature() {
       steering = Math.sin(cruise * 3) * 1.6;
       paintRoad(livePresentation, false);
     } else {
-      phase += dt * .82;
-      fields.get('machine').querySelector('.cs-idle-eye').style.translate =
-        `${Math.sin(phase) * 3}% ${Math.cos(phase * 2) * 1.5}%`;
+      gallery.advance(dt);
     }
   }
   function needsFrame() {
     const simulatedWork = preview && (preview.pending.length > 0
       || preview.workers.slice(0,preview.config.actors).some(worker=>!worker.state && worker.rate>0));
-    return active() && !preview?.paused && (simulatedWork || presentation().active() || resting());
+    return active() && !preview?.paused && (simulatedWork || presentation().active() || resting()
+      || (viewMode() === 'idle' && viewVisible()));
   }
 
   function stopAnimationFrame() {
-    if (animation?.background) clearTimeout(animation.id);
-    else if (animation) frameClock(window).cancel(animation.id);
+    if (animation) frameClock(window).cancel(animation.id);
     animation=null;
     frameTime=0;
   }
 
-  function enqueueFrame(background) {
-    // Visible: the window's one frame clock. Hidden: no frame arrives, so the
-    // simulation alone advances on a slow timer (see tick).
-    const id=background ? setTimeout(()=>tick(performance.now()),BACKGROUND_FRAME_MS) : frameClock(window).request(tick);
-    animation={id,background};
+  // The shared clock sleeps between quiet score updates. Active Drift still
+  // samples every frame, including reduced-motion timing boundaries.
+  function frameInterval() {
+    if (resting()) return viewMode()==='idle' ? 200 : 50;
+    return reduced() && viewMode()!=='drift' ? 150 : 0;
+  }
+
+  function enqueueFrame(interval) {
+    const due = interval ? frameTime + interval : 0;
+    animation={id:frameClock(window).request(tick,due),interval};
   }
 
   function syncAnimation() {
-    const needs=needsFrame(), background=!viewVisible();
-    if (animation && (!needs || animation.background!==background)) stopAnimationFrame();
-    if (needs && !animation) {
-      frameTime=performance.now();
-      enqueueFrame(background);
+    if (!needsFrame()) {
+      stopAnimationFrame();
+      return;
     }
+    const interval=frameInterval();
+    if (animation && animation.interval===interval) return;
+    if (animation) frameClock(window).cancel(animation.id);
+    if (!frameTime) frameTime=performance.now();
+    enqueueFrame(interval);
   }
 
   function tick(now) {
     animation=null;
     if (!active() || preview?.paused) { frameTime=0; return; }
-    const paint=viewVisible(), staticMode=reduced(), elapsed=now-frameTime;
-    if (resting()) {
-      if (elapsed >= 50) {
-        coast(Math.min(.1, elapsed / 1000));
-        frameTime = now;
-      }
-    } else if (!paint || !staticMode || elapsed>=150) {
-      frameTime=now;
-      if (paint) warmFrame(Math.min(staticMode ? .22 : .07,elapsed/1000),now,true);
-      else {
-        // Hidden tabs stop delivering animation frames. Advance the same
-        // simulation on a slower timer, with bounded steps after throttling.
-        const dt=Math.min(1,elapsed/1000);
-        const steps=Math.max(1,Math.ceil(dt/.07));
-        for (let step=0;step<steps;step++) warmFrame(dt/steps,now,false);
-      }
-    }
-    if (needsFrame()) enqueueFrame(!paint);
-    else { frameTime=0; if (paint) updateMode(now,true); }
+    const dt=Math.max(0,(now-frameTime)/1000);
+    frameTime=now;
+    if (resting()) coast(Math.min(viewMode()==='idle' ? .4 : .1,dt));
+    else warmFrame(Math.min(reduced() && viewMode()!=='drift' ? .22 : .07,dt),now,true);
+    if (needsFrame()) enqueueFrame(frameInterval());
+    else { frameTime=0; updateMode(now,true); }
   }
 
   async function saveSettings(patch) {
@@ -1136,28 +1478,90 @@ export function createClankshopFeature() {
   }
 
   // Use the same server-bound choices and reply route as chat.
+  function pendingRequests() {
+    if (preview || !ownsAccount() || !model.loaded) return [];
+    const requests = new Map();
+    for (const [chatId,offer] of model.permissions) {
+      const chat = model.chats.find(row=>row.id===chatId);
+      if (!chat) continue;
+      const holder = JSON.stringify([chatId,offer.request_id]);
+      const key = JSON.stringify([model.account,holder,offer.actor_id,offer.turn_id,offer.revision,
+        offer.choices,offer.options,offer.once_or_reject,offer.permission_type,offer.detail]);
+      requests.set(holder,{chatId,holder,key,name:chat.name || 'Untitled chat'});
+    }
+    for (const unit of model.questions) {
+      const key = JSON.stringify([actorRunKey(unit),unit.requestRef]);
+      requests.set(key,{chatId:unit.chatId,key,unit,name:unit.name});
+    }
+    return [...requests.values()];
+  }
+
+  function updateAttention(completionKey) {
+    const items = pendingRequests();
+    const connected = ownsAccount() && model.loaded && !model.uncertain && !model.failures;
+    const pendingKey = shopViews.update(items,!connected || !model.live,!!preview);
+    if (viewMode()==='den') den.update({
+      units:displayUnits(),preview:!!preview,paused:!!preview?.paused,reduced:reduced(),
+      live:model.live,loaded:model.loaded,failures:model.failures,connected,
+      accountId:preview ? '' : model.account,report:preview ? null : totals,
+      pending:items.length,pendingKey,question:items.some(item=>item.unit),completionKey,
+    });
+  }
+
+  async function activateRequest(item) {
+    const scope = scopeRevision;
+    if (preview || !active() || !pendingRequests().some(row=>row.key===item.key)) return false;
+    // Review crosses an async boundary. Require the same owner, actor and offer.
+    const refreshed = await refresh().catch(()=>false);
+    if (scope!==scopeRevision || !active() || preview) return false;
+    const current = refreshed && pendingRequests().find(row=>row.key===item.key);
+    if (current && visibleChats().shown.some(chat=>chat.id===current.chatId)) {
+      if (current.unit) {
+        try { await openUnit(current.unit); return true; }
+        catch { if (scope!==scopeRevision) return false; }
+      } else {
+        const card = permissionCards.get(current.holder)?.querySelector('.permission-card');
+        if (card?.isConnected && !card.permissionClosed) {
+          card.tabIndex=-1;
+          card.focus({preventScroll:true});
+          card.scrollIntoView({block:'nearest'});
+          return true;
+        }
+      }
+    }
+    sendNote.textContent=translatedLabel('This request is no longer available.');
+    return false;
+  }
+
   function drawCards() {
     const keep = new Set();
     for (const [chatId, payload] of model.permissions) {
       const chat=model.chats.find(row=>row.id===chatId);
       if (!chat) continue;
-      const key=JSON.stringify([chatId,payload.request_id,payload.revision,payload.choices]);
+      const key=JSON.stringify([chatId,payload.request_id]);
       let holder=permissionCards.get(key);
       if (!holder) {
         holder=el('div',{class:'clankshop-card'},el('strong',{text:`Waiting in ${chat.name || 'a chat'}`}));
         holder.dataset.chatId=chatId;
-        renderPermissionCard(payload,chatId,{container:holder,restored:true});
+        holder.addEventListener('click',()=>{
+          if (!holder.isConnected && root && !preview) {
+            permissionCards.delete(key);
+            shopViews.restore();
+          }
+        });
         permissionCards.set(key,holder);
       }
+      renderPermissionCard(payload,chatId,{container:holder,restored:true});
       if (cardsEl.children[keep.size]!==holder) cardsEl.insertBefore(holder,cardsEl.children[keep.size] || null);
       keep.add(key);
     }
     for (const [key,holder] of permissionCards) {
       if (keep.has(key)) continue;
       const chatId=holder.dataset.chatId;
-      if (holder.isConnected && holder.querySelector('[data-permission-receipt="true"]') &&
+      if (holder.querySelector('[data-permission-receipt="true"]') &&
           model.chats.some(chat=>chat.id===chatId) && !model.permissions.has(chatId)) {
         holder.querySelector('strong')?.remove();
+        if (!cardsEl.contains(holder)) cardsEl.append(holder);
         continue;
       }
       holder.remove();
@@ -1173,7 +1577,7 @@ export function createClankshopFeature() {
     return { actors, companion };
   }
 
-  function activityFor(chat, activity, units, now) {
+  function activityFor(chat, activity, units, now, transfers) {
     const prior = model.activity.get(chat.id);
     if (!activity || !['baseline','delta','partial'].includes(activity.state) || typeof activity.cursor !== 'string') {
       model.activity.delete(chat.id);
@@ -1205,6 +1609,13 @@ export function createClankshopFeature() {
       const firstCall=event.firstActivity ?? (event.sourceRevision===1 && (event.state==='started' || terminal));
       const firstTerminal=event.firstTerminal ?? (event.sourceRevision===1 && terminal);
       const effectIdentity=JSON.stringify([ref.session_handle,ref.message_id,ref.part_id,event.callId]);
+      // Actor identity arrives on a signed progress revision, after tool
+      // start. Keep it out of activity counts, audio and achievement cues.
+      if (event.actorTransfer && (running || firstTerminal===true) && (old || terminal || event.activitySequence===1)) {
+        const pending=transfers.findIndex(row=>row.effectIdentity===effectIdentity && actorRunKey(row)===actorRunKey(event));
+        if (pending>=0) transfers[pending]={...event,effectIdentity};
+        else if (event.actorTransfer.kind!==old?.actorTransfer?.kind) transfers.push({...event,effectIdentity});
+      }
       if (!old && firstCall===true) arrivals.push({...event,effectIdentity});
       if (terminal && old?.state!=='terminal' && firstTerminal===true)
         arrivals.push({...event,effectIdentity,cue:event.outcome==='failure'?'failure':'completion'});
@@ -1214,7 +1625,7 @@ export function createClankshopFeature() {
     for (const unit of units) {
       const own=[...events.values()].filter(event=>actorRunKey(event)===actorRunKey(unit)).sort((a,b)=>b._arrival-a._arrival);
       const current=own.find(event=>event.coverage==='qualified_activity'), last=own.find(event=>event.coverage==='qualified_terminal');
-      if (current && unit.state==='working') { unit.currentAction=current.label; unit.currentStation=current.station; }
+      if (current && unit.state==='working') { unit.currentAction=current.label; unit.currentStation=current.station; unit.currentArrival=current._arrival; }
       if (last) unit.lastAction=last.label+(last.outcome==='failure'?' failed':' completed');
     }
     return arrivals;
@@ -1239,22 +1650,41 @@ export function createClankshopFeature() {
     return old?.binding === binding && elapsed <= 25 ? sampleUsage(old.items,snapshot.items,elapsed) : null;
   }
 
+  function visibleChats() {
+    const rows=sessionModule.getSessions?.();
+    // The shell replaces the session list asynchronously after authentication.
+    // selectSession clears the workspace while it resolves a saved binding.
+    // Do not briefly display the unbound roster during that lookup.
+    const current=sessionModule.getCurrentSessionId?.();
+    const resolving=!workspaceId && current && Array.isArray(rows) &&
+      rows.some(row=>row?.id===current && row.workspace_id);
+    const scoped = !ownsAccount() || resolving || !Array.isArray(rows) || previousSessions.has(rows) ? [] :
+      rows.filter(row=>(row?.workspace_id || '')===workspaceId);
+    return chooseChats(scoped,
+      {incognitoIds:incognitoIds(),limit:settings.followed_chat_limit});
+  }
+
   async function refresh() {
     if (!root || preview || !active()) return;
     abort?.abort(); abort = new AbortController();
     const mine=++epoch, signal=abort.signal, account=model.account;
-    const visibleChats=()=>chooseChats(sessionModule.getSessions?.() || [],{incognitoIds:incognitoIds(),limit:settings.followed_chat_limit});
     const {shown,more}=visibleChats();
+    let uncertain=false, completionKey;
+    const questions=[];
+    const offers = new Map();
     if (account) {
       const observed = await Promise.allSettled(shown.map(chat =>
         getJson(`/api/session/${encodeURIComponent(chat.id)}/mimo-state?refresh=true`, signal)));
       if (mine!==epoch || !active() || preview || model.account!==account) return;
       shown.forEach((chat, index) => {
         const state = observed[index].status === 'fulfilled' ? observed[index].value : null;
-        if (!state || !Object.hasOwn(state, 'pending_permission')) return;
-        const payload = state.pending_permission;
-        if (payload?.request_id && payload.session_id === chat.id) model.permissions.set(chat.id, payload);
-        else model.permissions.delete(chat.id);
+        // Older hosts publish a prompt over the active chat stream only.
+        // Explicit null, failed reads and unavailable sessions retire it.
+        if (!state) uncertain=true;
+        const fallback = state?.available === true && !Object.hasOwn(state, 'pending_permission');
+        if (!fallback) streamOffers.delete(chat.id);
+        const payload = fallback ? streamOffers.get(chat.id) : state?.pending_permission;
+        if (payload?.request_id && !String(payload.request_id).startsWith('sudo_perm_') && payload.session_id === chat.id && !payload.sudo_password) offers.set(chat.id, payload);
       });
     }
     let failures=0, units=[];
@@ -1266,26 +1696,34 @@ export function createClankshopFeature() {
       if (preference?.value !== true || String(preference.account_id || '')!==account) {
         if (preference) model.live = false;
         if (!preference || String(preference.account_id || '')!==account) model.loaded=false;
-        model.units=[]; model.permissions.clear(); invalidateActivity(); model.achievements.clear();
+        clearChatSurface(); invalidateActivity(); model.achievements.clear();
         draw();
         return;
       }
       const latestIds=new Set(visibleChats().shown.map(chat=>chat.id));
       if (shown.some(chat=>!latestIds.has(chat.id))) {
-        model.units=[]; model.permissions.clear(); invalidateActivity(); model.achievements.clear(); draw(); return;
+        clearChatSurface(); invalidateActivity(); model.achievements.clear(); draw(); return;
       }
       const now=performance.now()/1000, elapsed=lastObservation===null ? 0 : Math.max(.5,now-lastObservation);
-      const liveEvents=[], usageSamples=[];
+      const liveEvents=[], usageSamples=[], transfers=[];
       const priorRuns=new Map(model.units.filter(unit=>unit.live).map(unit=>[actorRunKey(unit),unit]));
       shown.forEach((chat,i)=>{
         const value=results[i].status==='fulfilled'?results[i].value:null;
         if (!value) failures++;
-        const actors=chatUnits(chat,{...(value||{}),permission:model.permissions.get(chat.id)||null,account});
+        const actors=chatUnits(chat,{...(value||{}),permission:offers.get(chat.id)||null,account});
         const companion=value?.companion;
+        const disconnected = companion?.source?.connection==='disconnected' || !actors.some(unit=>unit.live);
+        if (disconnected || companion?.requests?.availability==='unavailable') uncertain=true;
+        for (const {state,requestRef:ref,actorRef} of companion?.requests?.items || []) {
+          if (disconnected || state!=='inputneeded' || !ref?.requestID || ref.questionRef!==ref.requestID+'@'+ref.revision ||
+              ref.actorId!==actorRef?.nativeId || ref.sessionId!==actorRef?.sessionId) continue;
+          const unit = actors.find(row=>row.requestRef && row.sessionId===ref.sessionId && row.actorId===ref.actorId);
+          if (unit) questions.push({...unit,requestRef:ref});
+        }
         const earned=companion?.extensions?.achievements;
         if (earned?.status==='available') model.achievements.set(chat.id,earned.refs || []); else model.achievements.delete(chat.id);
-        const canCue=model.activity.get(chat.id)?.state==='delta' && companion?.activity?.state==='delta' && elapsed>0 && elapsed<=25;
-        liveEvents.push(...activityFor(chat,companion?.activity,actors,now));
+        const canCue=!model.uncertain && !uncertain && !model.failures && model.activity.get(chat.id)?.state==='delta' && companion?.activity?.state==='delta' && elapsed>0 && elapsed<=25;
+        liveEvents.push(...activityFor(chat,companion?.activity,actors,now,transfers));
         const usage=scopedUsage(chat,companion,elapsed,actors);
         if (usage) usageSamples.push(usage);
         if (canCue) for (const unit of actors) {
@@ -1310,18 +1748,25 @@ export function createClankshopFeature() {
       sampleTraffic(livePresentation,traffic,span);
       audio?.setActivity(livePresentation.reading().pace || 0,livePresentation.road.actions);
       livePresentation.forget(new Set(units.filter(unit=>unit.live).map(actorRunKey)));
+      if (viewMode()==='workshop') workshopNav.receipts(liveEvents,
+        uncertain || failures || model.uncertain || model.failures ? [] : transfers);
+      if (viewMode()==='den') completionKey=liveEvents.find(event=>event.cue==='completion')?.effectIdentity;
       lastObservation=now;
     } else {
-      units=shown.flatMap(chat=>chatUnits(chat,{permission:model.permissions.get(chat.id)||null,account}));
+      const latestIds=new Set(visibleChats().shown.map(chat=>chat.id));
+      if (shown.some(chat=>!latestIds.has(chat.id))) { clearChatSurface(); draw(); return; }
+      units=shown.flatMap(chat=>chatUnits(chat,{permission:offers.get(chat.id)||null,account}));
     }
     const keep=new Set(shown.map(chat=>chat.id));
-    for (const source of [model.activity,model.usage,model.achievements,model.permissions]) for (const id of source.keys()) if (!keep.has(id)) source.delete(id);
-    Object.assign(model,{units,more,failures,loaded:true,chats:shown});
-    draw();
+    for (const source of [model.activity,model.usage,model.achievements,streamOffers]) for (const id of source.keys()) if (!keep.has(id)) source.delete(id);
+    Object.assign(model,{units,more,failures,questions,permissions:offers,uncertain,loaded:true,chats:shown});
+    draw(completionKey);
+    return true;
   }
 
   function syncTimer() {
     const on=active();
+    den?.setVisible(on && viewMode()==='den');
     if (wasActive!==on) {
       if (!on && wasActive===true) {
         epoch++; abort?.abort();
@@ -1334,6 +1779,7 @@ export function createClankshopFeature() {
     }
     const shown=viewVisible();
     if (shown && wasVisible===false) {
+      updateLight();
       updateMode(performance.now(),true);
       updatePreviewControls?.();
       if (model.account) void statsLifecycle?.request('window-visibility');
@@ -1369,17 +1815,17 @@ export function createClankshopFeature() {
     }
   }
   async function setLive(value) {
-    const account=model.account, mounted=root;
+    const account=model.account, mounted=root, scope=scopeRevision;
     if (preview || !account) { draw(); return; }
     try {
       const response=await fetch('/api/prefs/companion_enabled',{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({value,expected_account_id:account})});
       if (!response.ok) throw new Error();
-      if (root!==mounted || model.account!==account) return;
+      if (root!==mounted || model.account!==account || scopeRevision!==scope || preview) return;
       model.live=value;
       if (!value) { resetAudioActivity(); invalidateActivity(); model.achievements.clear(); model.permissions.clear(); syncAudio(); }
     } catch (_) {
-      if (root===mounted) { lineEl.textContent='Could not change live observation.'; liveBox.checked=model.live; }
+      if (root===mounted && scopeRevision===scope && !preview) { lineEl.textContent='Could not change live observation.'; liveBox.checked=model.live; }
       return;
     }
     await refresh();
@@ -1391,7 +1837,13 @@ export function createClankshopFeature() {
     if (preview) return;
     const id = sendChat.value, text = sendText.value;
     if (!id || !text.trim()) { sendNote.textContent = 'Pick a chat and type a message first.'; return; }
-    await sessionModule.selectSession(id, { preserveComposer: false });
+    const revision = scopeRevision;
+    const opened = await sessionModule.selectSession(id, { preserveComposer: false }).catch(() => false);
+    if (revision !== scopeRevision || preview) return;
+    if (!opened || sessionModule.getCurrentSessionId() !== id) {
+      sendNote.textContent = 'Could not open that chat.';
+      return;
+    }
     const box = document.getElementById('message');
     if (!box) { sendNote.textContent = 'The chat message box is not available.'; return; }
     box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); box.focus();
@@ -1402,6 +1854,7 @@ export function createClankshopFeature() {
   function render(body, windowApi) {
     if (root?.isConnected && body.contains(root)) { syncTimer(); return; }
     destroy();
+    workspaceId=getWorkspaceId();
     win = windowApi || null;
     root = el('div', { class: 'clankshop cs-still' });
     stage = el('div', { class: 'clankshop-stage' });
@@ -1413,7 +1866,11 @@ export function createClankshopFeature() {
     audio = createClankshopAudio({onTiming:renderAudioTiming}); audioArmed = false;
     unitsLayer = stage.querySelector('#cs-units');
     modeSelect = el('select', {'aria-label':'View mode'});
-    for (const mode of ACTIVE_MODES) modeSelect.append(el('option',{value:mode,text:mode[0].toUpperCase()+mode.slice(1)}));
+    const modeLabels = {
+      workshop: uiMessage('Workshop'), den: uiMessage('Den'),
+      drift: uiMessage('Drift'), idle: uiMessage('Idle'),
+    };
+    for (const mode of ACTIVE_MODES) modeSelect.append(el('option',{value:mode,text:modeLabels[mode]}));
     const switchScene = choice => {
       const mode=activeMode(choice);
       if (preview) { preview.mode=mode; draw(); return; }
@@ -1451,9 +1908,15 @@ export function createClankshopFeature() {
     sendText = el('textarea', { placeholder: 'Message for the chat…', 'aria-label': 'Message text' });
     sendNote = el('p', { class: 'clankshop-line', role: 'status' });
     const sendBtn = el('button', { type: 'button', class: 'copal-btn', text: 'Open chat with this text' });
-    sendBtn.addEventListener('click', () => { openChatWithText().catch(() => { sendNote.textContent = 'Could not open that chat.'; }); });
+    sendBtn.addEventListener('click', () => { void openChatWithText(); });
     controls = new Map();
     const options = el('div', {class:'clankshop-options'}), audioOptions=el('div',{class:'clankshop-options'});
+    trackSelect=el('select',{'aria-label':'Track'});
+    audioOptions.append(el('label',{},'Track',' ',trackSelect));
+    trackSelect.addEventListener('change',()=>{
+      (preview?.tracksByScene ?? tracksByScene)[audioScene()]=Number(trackSelect.value);
+      syncAudio();
+    });
     function setting(key, label, choices, kind='select', names={}) {
       let control;
       if (kind === 'select') { control=el('select',{'aria-label':label}); for (const value of choices) control.append(el('option',{value,text:names[value] || String(value)})); }
@@ -1485,7 +1948,7 @@ export function createClankshopFeature() {
     setting('drift_meter','Drift time signature',['adaptive',...DRIFT_METERS],'select',{adaptive:'Adaptive to tool calls'});
     setting('drift_pickup_scale','Drift scale',Object.keys(DRIFT_PALETTES),'select',
       Object.fromEntries(Object.entries(DRIFT_PALETTES).map(([key,scale])=>[key,scale.name])));
-    for (const [key,label] of Object.entries(CUE_LEVELS)) setting(key,label+' volume',[0,1,.05],'range');
+    for (const [key,label] of Object.entries(CUE_LEVELS)) setting(key,label,[0,1,.05],'range');
     setting('background_audio','Background audio',['full','quarter','silent']); setting('music_enabled','Music',null,'checkbox');
     setting('hits_enabled','Action sounds',null,'checkbox'); setting('completion_cue','Completion cue',null,'checkbox');
     const advanced=el('details',{},el('summary',{text:'View settings'}),options);
@@ -1504,7 +1967,7 @@ export function createClankshopFeature() {
       const current=()=>!preview && root===mounted && mounted?.isConnected && model.account===account && scopeRevision===stamp && !!text && !!selected && !!chat && profileCard()===text && !!account;
       if (!current()) return;
       profilePicker?.destroy();
-      const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',accountScope:account,originWindow:win,
+      const picker=createResourcePicker({client:filesFacadeClient,purpose:'folder',accountScope:account,originWindow:win,mount:root,
         getAccountScope:()=>model.account,isOriginCurrent:current,rootLabel:'Choose a folder for the profile card',
         isCompatible:(row)=>row.provider==='host' && (row.capabilities.create || row.capabilities.write) && row.revision?.kind==='hostDirectoryRevision' ? '' : 'Choose a writable Host folder with a current revision.',
         onSelect:async(row)=>{ if (!current()) return false;
@@ -1528,7 +1991,7 @@ export function createClankshopFeature() {
         await openAppDestination('clank://achievements',null,{sourceKind:'clankshop'});
     });
     const profile=el('details',{},el('summary',{text:'Profile card'}),profileActor,profileTheme,profileBadges,profilePreview,saveProfile);
-    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,profile,
+    liveOnly=el('div',{class:'cs-live-controls'},earnedLine,galleryButton,cardsEl,profile,
       el('details',{},el('summary',{text:'Draft a chat message'}),el('div',{class:'clankshop-send'},sendChat,sendText,sendBtn)));
     workerSearch=el('input',{type:'search',placeholder:'Search current workers','aria-label':'Search current workers'});
     workerSearch.addEventListener('input',drawWorkers);
@@ -1540,8 +2003,8 @@ export function createClankshopFeature() {
       }}}));
     }});
     const side=el('section',{class:'clankshop-side',tabIndex:0,'aria-label':'Clankshop controls and activity'},
-      cardsEl,el('h3',{text:'Now'}),lineEl,audioStatus,playStatus,el('h3',{text:'Workers'}),
-      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,rollup.node,liveOnly);
+      el('h3',{text:'Activity'}),lineEl,audioStatus,playStatus,rollup.node,el('h3',{text:'Workers'}),
+      workerSearch,listEl,selectedDetail,selectedOpen,sendNote,liveOnly,createClankshopHelp(el));
     const debugMenu=el('details',{class:'cs-debug-menu',id:'clankshop-debug-settings'},el('summary',{text:'Debug settings'}),advanced,soundSettings,previewPanel);
     const visual=el('div',{class:'clankshop-visual'},stage,toy);
     const bar=el('div',{class:'clankshop-bar'},el('label',{},'View ',modeSelect),debugButton,previewTag,
@@ -1549,6 +2012,23 @@ export function createClankshopFeature() {
     const chrome=el('header',{},bar);
     root.append(chrome,el('div',{class:'clankshop-scroll'},el('div',{class:'clankshop-body'},visual,side),debugMenu));
     body.replaceChildren(root);
+    workshopNav=createWorkshopNavigator({stage,root,el,redraw:draw});
+    shopViews=mountShopViews({root,bar,side,cardsEl,el,activate:activateRequest});
+    den=createDen({el,landmark:factoryLandmark,
+      review:(key,owner)=>{ if (!preview && owner===model.account) shopViews.review(key); },
+      reconnect:()=>{ if (!preview) model.live ? refreshBtn.click() : liveBox.focus(); },
+      inspect:(ids,owner)=>{
+        if (!preview && owner!==model.account) return;
+        const unit=displayUnits().find(row=>ids.includes(row.id));
+        if (unit) {
+          workerSearch.value='';
+          if (ids.length===1) selectUnit(unit.id);
+          else drawWorkers();
+          (unitButtons.get(unit.id) || workerSearch).focus();
+        }
+      },
+    });
+    bound.push(shopViews.dispose);
     const showSettings=section=>{
       debugMenu.open=true;
       section.open=true;
@@ -1559,6 +2039,7 @@ export function createClankshopFeature() {
         capture:()=>({root,revision:scopeRevision,preview}),
         isCurrent:captured=>captured.root===root && captured.revision===scopeRevision && captured.preview===preview,
         commands:()=>[
+          ...shopViews.commands(),
           ...Array.from(modeSelect.options,option=>({
             id:'clankshop.scene-'+option.value,label:option.textContent,menu:'View',
             checked:option.value===viewMode(),run:()=>switchScene(option.value),
@@ -1578,29 +2059,57 @@ export function createClankshopFeature() {
     }
     draw();
 
-    listen(document, 'openclank:auth-context-changed', () => {
+    listen(document,'openclank:languagechange',()=>{
+      rollup?.update(totals);
+      if (viewVisible()) { updateMode(performance.now(),true); updateAttention(); }
+    });
+    listen(document, 'openclank:human-activity', ({detail}) => {
+      if (!model.account || detail?.account_id !== model.account || !totals) return;
+      const human = acceptHuman(detail.human, true);
+      if (!human || human === totals.human) return;
+      totals = {...totals, human};
+      if (!preview) rollup.updateHuman(human);
+      if (viewMode() === 'idle') gallery.update(totals, !!preview, !!preview?.paused);
+      if (viewMode() === 'den') updateAttention();
+    });
+    listen(document, 'openclank:auth-context-changed', event => {
+      shopViews.reset();
+      const rows=sessionModule.getSessions?.();
+      if (model.account && model.account!==event.detail?.accountId && Array.isArray(rows)) previousSessions.add(rows);
+      workspaceId=getWorkspaceId();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
       statsLifecycle?.stop(); statsLifecycle=null; totals=null; rollup.update(null);
+      clearChatSurface();
+      gallery.reset();
       delete root.dataset.shopTier;
-      permissionCards.clear(); cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); clearSelection(); invalidateActivity(); badgeSelection.clear();
+      cruise=steering=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); badgeSelection.clear();
       stopAudio(); settings={...DEFAULT_SETTINGS}; model.permissions.clear(); model.achievements.clear();
       Object.assign(model, { account: '', live: false, loaded: false, units: [], chats: [], more: 0, failures: 0 });
       draw();
       loadPreference().then(()=>refresh()).then(syncTimer).catch(()=>{});
     });
-    listen(window,'workspace-change',()=>{
+    listen(window,'workspace-change',event=>{
       if (!root) return;
+      workspaceId=event.detail?.workspaceId ?? getWorkspaceId();
+      shopViews.reset();
       epoch++; scopeRevision++; abort?.abort(); profilePicker?.destroy(); profilePicker=null;
-      permissionCards.clear();
+      clearChatSurface();
+      rollup.update(null);
+      rollup.update(totals);
       stopAudio();
-      cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
+      cruise=steering=0; preview=null; livePresentation=createPresentation(); invalidateActivity(); clearSelection();
       model.units=[]; model.permissions.clear(); model.achievements.clear(); badgeSelection.clear(); draw(); syncTimer();
-      if (active()) void refresh().catch(()=>{});
+      if (!statsLifecycle) void loadPreference().then(()=>refresh()).then(syncTimer).catch(()=>{});
+      else if (active()) {
+        void statsLifecycle.request('workspace-change');
+        void refresh().catch(()=>{});
+      }
     });
     listen(document,'odysseus:session-selected',(event)=>{
+      if (event.detail?.sessionId) shopViews.reset();
       if (preview) releasePreview();
       const id=event.detail?.sessionId;
-      if (id && (incognitoIds().includes(id) || sessionModule.getSessions?.()?.some(chat=>chat.id===id && chat.incognito))) {
+      if (id && (incognitoIds().includes(id) || sessionModule.getSessions?.()?.some(chat=>chat.id===id && (chat.incognito || chat.is_incognito)))) {
         stopAudio();
         syncAudio();
       }
@@ -1614,26 +2123,44 @@ export function createClankshopFeature() {
     }
     listen(document, 'odysseus:permission-pending', (event) => {
       const { sessionId, payload } = event.detail || {};
-      if (!preview && model.account && typeof sessionId === 'string' && payload && payload.request_id && !payload.sudo_password) { model.permissions.set(sessionId, payload); if (root) refresh().catch(() => {}); }
+      if (!preview && model.account && typeof sessionId === 'string' && payload?.request_id && !payload.sudo_password) {
+        if (payload.session_id!==sessionId || !visibleChats().shown.some(chat=>chat.id===sessionId)) return;
+        streamOffers.set(sessionId,payload);
+        if (root) refresh().catch(() => {});
+      }
     });
     listen(document, 'odysseus:interactive-resolved', (event) => {
       const d = event.detail || {};
-      if (d.kind === 'permission' && model.permissions.get(d.sessionId)?.request_id === d.requestId) { model.permissions.delete(d.sessionId); if (root) refresh().catch(() => {}); }
+      if (d.kind === 'permission' && streamOffers.get(d.sessionId)?.request_id === d.requestId) streamOffers.delete(d.sessionId);
+      if (preview || !root) return;
+      if (d.kind==='permission' && model.permissions.get(d.sessionId)?.request_id===d.requestId) {
+        model.permissions.delete(d.sessionId);
+      } else if (d.kind==='question') {
+        if (!model.questions.some(unit=>unit.chatId===d.sessionId && unit.requestRef.requestID===d.requestId)) return;
+        model.questions=model.questions.filter(unit=>unit.chatId!==d.sessionId || unit.requestRef.requestID!==d.requestId);
+      } else return;
+      updateAttention();
+      void refresh().catch(()=>{});
     });
     loadPreference().then(() => { if (root && model.account) acknowledgeVisible(root,'surface.visited',{surface:'clankshop',visited:true},{accountId:model.account}); return refresh(); }).then(syncTimer).catch(() => {});
     syncTimer();
   }
 
   function destroy() {
+    den?.dispose();den=null;shopViews=null;
+    workshopNav?.dispose();workshopNav=null;
     menu?.dispose();menu=null;
-    epoch++; scopeRevision++; permissionCards.clear();
+    epoch++; scopeRevision++; permissionCards.clear(); streamOffers.clear();
     abort?.abort(); abort = null;
     if (timer) { clearInterval(timer); timer = null; }
     statsLifecycle?.stop(); statsLifecycle=null;
+    rollup?.update(null);
     rollup=totals=workerSearch=null;
+    gallery.unmount();
+    gallery.reset();
     stopAnimationFrame();
     arrival=0; lastObservation=null; wasActive=wasVisible=null;
-    cruise=steering=phase=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
+    cruise=steering=0; preview=null; livePresentation=createPresentation(); driftLayout={...DRIFT_DEFAULT}; fields.clear(); placed=[]; clearSelection();
     previewPanel=updatePreviewControls=debugButton=previewTag=selectedOpen=playStatus=liveOnly=refreshBtn=null;
     profileBadges=galleryButton=null; badgeSelection.clear();
     observer?.disconnect(); observer = null;
@@ -1641,13 +2168,14 @@ export function createClankshopFeature() {
     profilePicker?.destroy(); profilePicker=null;
     profileActor=profileTheme=profilePreview=saveProfile=null; mascotData=null;
     audioAttempt=null; audioIssue=''; audioStatus=null; preferenceWrites=Promise.resolve();
+    trackSelect=null; tracksByScene={};
     audioView=mixerSettings=mixerArmed=mixerScene=null;
     audio?.close(); audio = null; audioArmed = false;
     for (const off of bound) off();
     bound = [];
     root?.remove();
     root = win = stage = unitsLayer = listEl = lineEl = cardsEl = sendChat = sendText = sendNote = liveBox = toy = modeSelect = audioButton = earnedLine = selectedDetail = null;
-    Object.assign(model, { account:'', live:false, loaded:false, units:[], more:0, failures:0, chats:[] });
+    Object.assign(model, { questions:[], uncertain:true, account:'', live:false, loaded:false, units:[], more:0, failures:0, chats:[] });
     model.permissions.clear(); model.activity.clear(); model.usage.clear(); model.achievements.clear(); controls.clear();
   }
 

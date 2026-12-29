@@ -4,6 +4,10 @@ Open Clank brings together Copal’s document workspace, Epic Games’ Lore hist
 
 Open Clank is distributed under **AGPL-3.0-or-later**; see [LICENSE](../LICENSE). Included components keep their own copyright and license terms. This document does not relicense them or describe the core as MIT/permissive. Full path/pin/version qualifications and asset fingerprints are in [Included component provenance](licenses/BUNDLED-COMPONENTS.md). If a credit is missing or misattributed, please open an issue.
 
+## Clankshop contribution
+
+**[@quackadoodlegpt](https://github.com/quackadoodlegpt)** contributed the complete Workshop, Idle, Drift and mobile overhaul in [PR #19](https://github.com/Plaer1/open-clank/pull/19). The Den loft and shared factory landmark build on that work.
+
 ## Companion services and tools
 
 Open Clank interoperates with or invokes these when configured; this credit does not claim their complete products are bundled:
@@ -11,6 +15,9 @@ Open Clank interoperates with or invokes these when configured; this credit does
 - Configured model/API providers, including Anthropic, DuckDuckGo, Google and OpenAI.
 - [Dovecot](https://www.dovecot.org/) — IMAP server.
 - [isync / mbsync](https://isync.sourceforge.io/) — mailbox sync (GPL-2.0).
+- [Poppler](https://poppler.freedesktop.org/) supplies the host PDF tools for learning figures.
+- [Py-FSRS](https://github.com/open-spaced-repetition/py-fsrs) by Open Spaced Repetition (MIT) schedules review cards. [tzdata](https://github.com/python/tzdata) (Apache-2.0) supplies time zone data on Windows.
+- [onnx-asr](https://github.com/istupakov/onnx-asr) and [ONNX Runtime](https://onnxruntime.ai/) enable optional host transcription. **NVIDIA** created [Parakeet TDT 0.6B v3](https://huggingface.co/nvidia/parakeet-tdt-0.6b-v3). **istupakov** converted and quantized the [INT8 ONNX edition](https://huggingface.co/istupakov/parakeet-tdt-0.6b-v3-onnx/tree/96a516af41686ac16739edcdf3f3292d8cab5789). The model is an optional download under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - [Ollama](https://github.com/ollama/ollama) — local model serving (MIT).
 - [OpenSSH](https://www.openssh.com/) — remote server/key-management tools (BSD-style terms).
 - [Radicale](https://github.com/Kozea/Radicale) — CardDAV/CalDAV (GPL-3.0).
@@ -33,6 +40,9 @@ Open Clank interoperates with or invokes these when configured; this credit does
 
 We thank the people whose work shaped our editor, graphs, memory and agent workflows. The project-by-project list includes the harnesses we studied for delegation, memory and desktop controls, the seven OpenCoven projects, Bitterbot Desktop and the desktop and research references behind these features. [Reference credits](licenses/REFERENCE-CREDITS.md)
 
+- [**ShelterYourAgents**](https://github.com/kierandevv/ShelterYourAgents/tree/a35553d1814da62a128334b870672bf9da36a44e) by kierandevv (MIT) inspired grouping workers by status, keeping stations stable and suppressing repeated alerts.
+- [**Flipper Zero firmware**](https://github.com/flipperdevices/flipperzero-firmware/tree/7185455fe47e09ecb45457dc4cf73f3dba1c129d) informed how Den chooses and interrupts quiet routines.
+- [**LearnHarness**](https://github.com/amosblomqvist/learnharness/tree/60302c52a81f55b264c996d10a921969cb388fa5) by amosblomqvist (AGPL-3.0) inspired the side conversation, evidence, teaching and practice workflows described in [Learn](docs/learning.md).
 - **AgentsView**, Kenn Software LLC, informed the Usage layout and workflows. [AgentsView](https://github.com/kenn-io/agentsview)
 - **Anti-slop writing studies** by [Jalaal](https://github.com/jalaalrd/anti-ai-slop-writing), [Miqdad Badjuber](https://github.com/miqdadbadjuber/anti-slop) and the [Rossmann Group](https://github.com/realrossmanngroup/no_ai_slop_writing_rules) gave us the idea to do something simpler. Open Clank uses one short writing instruction.
 - **Henxels** inspired Open Clank Hexes. [Henxels](https://github.com/benquemax/henxels) · [MIT notice](licenses/henxels-MIT-LICENSE.txt)

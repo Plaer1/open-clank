@@ -25,7 +25,7 @@ def test_allow_bash_reads_from_body_as_fallback():
     # Find the chat_stream function
     chat_stream_func = None
     for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef) and node.name == "chat_stream":
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "_chat_stream":
             chat_stream_func = node
             break
     assert chat_stream_func is not None, "chat_stream function not found"
@@ -52,7 +52,7 @@ def test_allow_web_search_reads_from_body_as_fallback():
 
     chat_stream_func = None
     for node in ast.walk(tree):
-        if isinstance(node, ast.AsyncFunctionDef) and node.name == "chat_stream":
+        if isinstance(node, ast.AsyncFunctionDef) and node.name == "_chat_stream":
             chat_stream_func = node
             break
     assert chat_stream_func is not None
@@ -97,7 +97,9 @@ def test_disabled_tools_respects_missing_vs_explicit_toggles():
     )
     assert '"allowWebSearch": None if allow_web_search is None' in source
     assert "resolve_turn_policy(" in source, "chat sends must use the shared policy resolver"
-    assert "_forced_tools = set(WEB_TOOL_NAMES)" in source, (
+    assert "_search_enabled = web_search_enabled_for_turn(allow_web_search, use_web)" in source
+    assert "use_web=use_web if _search_enabled else False" in source
+    assert "intent_tools = set(WEB_TOOL_NAMES) if _search_enabled and web_lookup_requested else set()" in source, (
         "web tools should only be forced visible from the explicit web setting"
     )
 
@@ -113,7 +115,7 @@ def test_chat_mode_is_a_read_only_lane_not_an_error():
     assert "chat_mode_disabled_tools" in policy_source
     assert "resolve_turn_policy(" in source
     assert "Chat mode was removed" not in source
-    assert "if not _privs.get(\"can_use_bash\", True):" in source
+    assert 'if _privs.get("can_use_bash") is not True:' in source
 
 
 def test_streaming_receipt_freezes_turn_choices_before_async_work():

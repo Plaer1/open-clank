@@ -6,6 +6,7 @@ import mimetypes
 import os
 from pathlib import Path
 from typing import Any, Mapping, Optional, Sequence
+from urllib.parse import urlsplit
 
 from core.database import SessionLocal
 from core.provider_models import (
@@ -289,6 +290,10 @@ def managed_route_summary(
             "model_name": route.display_name,
             "connection_id": connection.id,
             "connection_label": connection.label,
+            **({
+                "connection_revision": int(connection.revision),
+                "destination_host": urlsplit(connection.normalized_url or "").hostname,
+            } if operation == "audio.transcribe" else {}),
             "family_id": connection.family_id,
             "adapter_id": connection.adapter_id,
             "connection_kind": connection.kind,
@@ -308,6 +313,7 @@ async def execute_model_operation(
     model_route_id: Optional[str] = None,
     grant_id: Optional[str] = None,
     root_operation_id: Optional[str] = None,
+    owns_logging_root: bool = False,
     idempotency_key: Optional[str] = None,
     options: Optional[Mapping[str, Any]] = None,
 ) -> ManagedOperationResult:
@@ -333,6 +339,9 @@ async def execute_model_operation(
     }
     if root_operation_id:
         values["root_operation_id"] = root_operation_id
+    # Only standalone operations may finalize capture. Explicit roots are
+    # borrowed unless the host caller owns that entire root.
+    values["_owns_logging_root"] = not root_operation_id or owns_logging_root
     if idempotency_key:
         values["idempotency_key"] = idempotency_key
     return await get_operation_router().execute(ManagedOperationRequest(**values))
@@ -346,9 +355,11 @@ async def complete_text(
     model_route_id: Optional[str] = None,
     grant_id: Optional[str] = None,
     root_operation_id: Optional[str] = None,
+    owns_logging_root: bool = False,
     idempotency_key: Optional[str] = None,
     temperature: Optional[float] = None,
     max_output_tokens: Optional[int] = None,
+    options: Optional[Mapping[str, Any]] = None,
 ) -> str:
     """Run a tool-free text completion through the managed engine.
 
@@ -375,7 +386,9 @@ async def complete_text(
         model_route_id=model_route_id,
         grant_id=grant_id,
         root_operation_id=root_operation_id,
+        owns_logging_root=owns_logging_root,
         idempotency_key=idempotency_key,
+        **({"options": options} if options else {}),
     )
     text = result.output.get("text")
     if result.state != "complete" or not isinstance(text, str):

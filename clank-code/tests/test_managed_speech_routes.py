@@ -219,3 +219,24 @@ def test_kokoro_model_id_on_remote_route_keeps_remote_defaults(monkeypatch, tmp_
     assert response.status_code == 200
     assert calls[0]["voice"] == "alloy"
     assert calls[0]["response_format"] == "mp3"
+
+
+def test_dictation_requires_the_selected_destination(monkeypatch, tmp_path):
+    client, _, _ = _client(tmp_path)
+    route = {**_route(), "family_id": "deepgram", "connection_revision": 1}
+    monkeypatch.setattr(stt_routes, "managed_route_summary", lambda **kw: route)
+    stats = client.get("/api/stt/stats").json()
+    assert "api.deepgram.com" in stats["destination"]
+    route["connection_revision"] += 1
+    response = client.post("/api/stt/transcribe", headers={"X-STT-Destination": stats["destination_pin"]},
+                           files={"file": ("clip.wav", b"audio", "audio/wav")})
+    assert response.status_code == 409
+
+
+def test_parakeet_is_interactive_and_does_not_fall_back(monkeypatch, tmp_path):
+    client, _, _ = _client(tmp_path)
+    monkeypatch.setattr(stt_routes.parakeet, "directory", lambda owner: tmp_path / owner)
+    assert client.get("/api/stt/parakeet", headers={"Authorization": "Bearer test", "x-scopes": "chat"}).status_code == 403
+    assert not client.get("/api/stt/parakeet").json()["installed"]
+    response = client.post("/api/stt/parakeet/transcribe", files={"file": ("clip.pcm", b"aa", "audio/pcm")})
+    assert response.status_code == 503

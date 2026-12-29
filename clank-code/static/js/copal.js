@@ -1,4 +1,5 @@
 import { createCopalAccountScope } from './copal/accountScope.js';
+import { beginNoteCreation, confirmedNote } from './humanActivity.js';
 import { createCopalLauncher } from './copal/launcher.js';
 import { createCopalSourceEvents } from './copal/sourceEvents.js';
 import { createJournalSurface } from './copal/journalSurface.js';
@@ -1169,21 +1170,48 @@ async function renderClankshop() {
   return clankshop.render(owner.window.body, owner.window);
 }
 
-function showForm(title, fields, submit) {
+function showForm(title, fields, submit, { createsNote = false } = {}) {
   const dialog = h('dialog', { class: 'copal-dialog' }, h('h2', { text: title })); const controls = {};
   for (const [name, label, value, type = 'text'] of fields) { const control = h(type === 'textarea' ? 'textarea' : 'input', { name, value: type === 'textarea' ? null : value }); if (type === 'textarea') control.value = value; controls[name] = control; dialog.append(h('label', { text: label }), control); }
   const cancel = h('button', { type: 'button', class: 'copal-btn', text: 'Cancel', onclick: () => dialog.close() });
-  const save = h('button', { type: 'button', class: 'copal-btn primary', text: 'Save', onclick: async () => { const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()])); save.disabled = true; try { await submit(values); dialog.close(); } catch (error) { setStatus(error.message, true); save.disabled = false; } } });
+  const save = h('button', { type: 'button', class: 'copal-btn primary', text: 'Save', onclick: async event => {
+    if (save.disabled) return;
+    const values = Object.fromEntries(Object.entries(controls).map(([key, control]) => [key, control.value.trim()]));
+    save.disabled = true;
+    let committed = false;
+    try {
+      if (createsNote) {
+        const credit = beginNoteCreation(event);
+        await submit(values, () => {
+          if (committed) return;
+          committed = true;
+          credit();
+        });
+      } else await submit(values);
+      dialog.close();
+    } catch (error) {
+      // A refresh can fail after the server confirmed the new note. Only
+      // offer another create attempt while the original save is unconfirmed.
+      if (committed) dialog.close();
+      else save.disabled = false;
+      setStatus(error.message, true);
+    }
+  } });
+  if (createsNote) save.dataset.humanNoteCreate = 'true';
   dialog.append(h('div', { class: 'copal-dialog-actions' }, cancel, save)); wireDialog(dialog); document.body.append(dialog); dialog.showModal(); controls[fields[0][0]]?.focus();
 }
 
 function createDocument() {
+  const scope = saveScope();
   const defaultKind = state.view === 'wiki' ? 'wiki' : 'note';
-  showForm('New document', [['name', 'Name', 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }) => {
+  showForm('New document', [['name', 'Name', 'Untitled'], ['content', 'Starting text', '', 'textarea']], async ({ name, content }, created) => {
+    if (!sameSaveScope(scope, saveScope())) throw new Error('The active workspace changed. Reopen New.');
     const result = await api('/documents', { method: 'POST', body: JSON.stringify({ name, kind: defaultKind, content }) });
+    if (confirmedNote(result)) created?.();
+    if (!sameSaveScope(scope, saveScope())) return;
     invalidateJournalDocuments();
     state.selected = result.doc.id; await loadDocuments();
-  });
+  }, { createsNote: defaultKind === 'note' });
 }
 
 function importVault() {

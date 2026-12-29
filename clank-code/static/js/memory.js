@@ -12,7 +12,7 @@ import spinnerModule from './spinner.js';
 import { makeWindowDraggable } from './windowDrag.js';
 import { snapModalToZone } from './tileManager.js';
 import { memoryChips, isTrusted, DEFAULT_KIND_TRUST } from './util/memoryTrust.js';
-import { forceLayout, hitTest, tagCounts, mergeExpansion } from './util/memoryGraph.js';
+import { forceLayout, hitTest, tagCounts, mergeExpansion, renderLearningTrace } from './util/memoryGraph.js';
 import { contextualErrorMessage, responseError } from './util/httpError.js';
 import { memoryAssetUrl } from './util/memoryExport.js';
 import { createMemoryExportDialog, downloadMemoryAsset } from './memoryExportDialog.js';
@@ -3037,6 +3037,10 @@ export function disposeMemoryGraph({ clear = true, reason = 'unmounted' } = {}) 
   if (graphState.workbench) {
     graphState.workbench.results.hidden = true;
     graphState.workbench.results.replaceChildren();
+    if (graphState.workbench.mode === 'learning') {
+      graphState.workbench.mode = 'graph';
+      graphState.workbench.panel.replaceChildren();
+    }
     _renderGraphWorkbench();
   }
   if (graphState.canvas) {
@@ -3471,8 +3475,8 @@ function _wireGraphWorkbench(canvas) {
   const reconstruct = _graphControl('Reconstruct', () => void _reconstructMemoryGraph(search.value, intent.value, community.value, adaptive.checked));
   const modes = new Map();
   const view = graphState.workbench = {canvas, controls, panel, results, modes, mode:editorGraph ? 'claims' : 'graph', page:0, search, community, reconstruct};
-  for (const [id, title] of [['graph', 'Graph'], ['table', 'Table'], ['claims', 'Claims & support']]) {
-    if (editorGraph) continue;
+  for (const [id, title] of [['graph', 'Graph'], ['table', 'Table'], ['claims', 'Claims & support'], ['learning', 'Learning evidence']]) {
+    if (editorGraph && id !== 'claims' && id !== 'learning') continue;
     const button = _graphControl(title, () => {
       if (graphState.workbench !== view) return;
       view.mode = id;
@@ -3520,6 +3524,20 @@ function _renderGraphWorkbench() {
   view.canvas.style.display = mode === 'graph' ? '' : 'none';
   panel.hidden = mode === 'graph';
   if (mode === 'graph') { _drawGraph(view.canvas); return; }
+  if (mode === 'learning') {
+    const session = sessionModule?.getCurrentSessionId?.();
+    const original = _graphContext();
+    const {account, workspace} = JSON.parse(original);
+    if (!session || !account) { panel.textContent = 'Open a saved chat to inspect learning evidence.'; return; }
+    const generation = view.learningGeneration = (view.learningGeneration || 0) + 1;
+    const current = () => graphState.workbench === view && view.learningGeneration === generation
+      && view.mode === 'learning' && _graphMounted(view.canvas)
+      && original === _graphContext() && session === sessionModule?.getCurrentSessionId?.();
+    panel.setAttribute('aria-label', 'Learning evidence for the selected saved chat');
+    void renderLearningTrace({panel, session, account, workspace:workspace || 'default', current,
+      signal:graphState.controller.signal, element:_graphElement, control:_graphControl, files:filesFacadeClient});
+    return;
+  }
   if (!graphState.ready) { panel.textContent = 'Memory graph data is unavailable.'; return; }
   if (mode === 'claims') {
     panel.setAttribute('aria-label', 'Loaded claims and typed supporting evidence');
@@ -3781,6 +3799,9 @@ function _retirePairedInspect(event) {
 for (const type of ['workspace-change','openclank:auth-context-changed','pagehide']) window.addEventListener(type, _retirePairedInspect);
 document.addEventListener('openclank:auth-context-changed', _retirePairedInspect);
 document.addEventListener('openclank:auth-context-changed', _invalidateGraphContext);
+document.addEventListener('odysseus:session-selected', () => {
+  if (graphState.workbench?.mode === 'learning') _invalidateGraphContext();
+});
 // The existing modal owner controls class/hidden and can replace the canvas.
 // Observe that actual mount; do not require unrelated app.js ownership edits.
 if (document.body) new MutationObserver(() => {

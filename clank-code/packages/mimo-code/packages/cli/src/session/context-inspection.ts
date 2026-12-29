@@ -649,3 +649,39 @@ export function nativeMembershipDeliveryWriter<T extends {metadata?:Record<strin
     } catch {unavailable()}
   })
 }
+
+
+// One provider response can contain several opaque reasoning blocks. Its
+// reported output covers visible text and tool arguments as well as reasoning.
+// Exclude opaque bytes from the readable estimate, even when the floor is off.
+export function projectedTokens(
+  wire: unknown,
+  messages: readonly import("./message-v2").MessageV2.WithParts[],
+  target: { sessionID?: string; providerID: string; modelID: string; responses: boolean; floor?: boolean },
+  estimate: (text: string) => number,
+) {
+  const readable = JSON.stringify(wire, (key, value) =>
+    key === "reasoningEncryptedContent" || key === "encrypted_content" ? undefined : value)
+  let tokens = estimate(readable)
+  if (!target.floor || !target.responses || !target.sessionID) return tokens
+  const seen = new Set<string>()
+  for (const {info, parts} of messages) {
+    if (info.role !== "assistant" || info.sessionID !== target.sessionID ||
+        info.providerID !== target.providerID || info.modelID !== target.modelID ||
+        info.error || info.summary || !info.time.completed ||
+        (info.finish !== "stop" && info.finish !== "tool-calls") ||
+        !Number.isSafeInteger(info.tokens.output) || info.tokens.output < 1 || seen.has(info.id)) continue
+    if (!parts.some(part => part.type === "reasoning" && part.contextSelection?.action !== "omit" &&
+      typeof part.metadata?.openai?.reasoningEncryptedContent === "string" &&
+      part.metadata.openai.reasoningEncryptedContent.length > 0)) continue
+    seen.add(info.id)
+    let visible = 0
+    for (const part of parts) {
+      if ((part.type === "text" || part.type === "reasoning") && part.contextSelection?.action !== "omit")
+        visible += estimate(part.text)
+      if (part.type === "tool") visible += estimate(JSON.stringify(part.state.input))
+    }
+    tokens += Math.max(0, info.tokens.output - visible)
+  }
+  return tokens
+}

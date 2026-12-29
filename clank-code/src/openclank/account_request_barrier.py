@@ -65,6 +65,7 @@ class UtilityLifetime:
     owned_send: Any = None
     settled: bool = False
     settling: bool = False
+    owns_logging_root: bool = False
 
     def account_current(self) -> bool:
         try:

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+import json
 import time
 import threading
 import hashlib
@@ -114,6 +115,22 @@ def _owner(request: Request) -> str:
     return owner
 
 
+async def _clankshop_response(request: Request, owner: str, account: str, payload: dict):
+    # A queued query can finish after logout or account recreation. Recheck the
+    # original browser session after the worker returns, outside preference locks.
+    response = JSONResponse(payload, headers={"Cache-Control": "no-store"})
+    manager = request.app.state.auth_manager
+    token = request.cookies.get("open_clank_session")
+
+    def still_current():
+        return (token and manager.get_username_for_token(token) == owner
+                and manager.account_id(owner) == account and not manager.is_account_lifecycle_fenced(owner))
+
+    if not await asyncio.to_thread(still_current):
+        raise HTTPException(409, "The authenticated account changed", headers={"Cache-Control": "no-store"})
+    return response
+
+
 def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
     router = APIRouter(prefix="/api/stats/v1", tags=["stats"])
 
@@ -168,7 +185,7 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
     @router.post("/clankshop")
     async def clankshop(request: Request, body: dict = Body(...)):
         from routes.prefs_routes import binder_owner
-        from services.stats.clankshop import shop_progression, shop_tool_totals
+        from services.stats.clankshop import human_activity, shop_progression, shop_tool_totals
 
         user, account = binder_owner(request)
         owner = _owner(request)
@@ -189,14 +206,67 @@ def setup_stats_routes(*, session_factory=SessionLocal) -> APIRouter:
             report["progression"] = shop_progression(request, owner, account, report["tools"])
             if report["progression"] is None:
                 raise HTTPException(409, "The authenticated account changed")
+            report["human"] = human_activity(request, owner, account)
+            if report["human"] is None:
+                raise HTTPException(409, "The authenticated account changed")
             report["account_id"] = account
             report["usage"] = {key: usage[key] for key in ("totals", "coverage", "operation_counts", "freshness")}
             return report
 
         try:
-            return JSONResponse(await _run_bounded(run), headers={"Cache-Control": "no-store"})
+            report = await _run_bounded(run)
+            return await _clankshop_response(request, owner, account, report)
         except TimeoutError as exc:
             raise HTTPException(504, str(exc)) from exc
+
+    @router.post("/clankshop/human")
+    async def clankshop_human(request: Request):
+        """Inspect consent, update it or merge one generation-bound aggregate batch."""
+        from routes.prefs_routes import binder_owner
+        from services.stats.clankshop import ActivityRateLimited, human_activity
+
+        user, account = binder_owner(request)
+        owner = _owner(request)
+        # Bound input before parsing it and never echo rejected input in validation errors.
+        if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
+            raise HTTPException(415, "Expected JSON")
+        payload = bytearray()
+        async for chunk in request.stream():
+            if len(payload) + len(chunk) > 1024:
+                raise HTTPException(413, "Activity batch is too large")
+            payload.extend(chunk)
+        try:
+            body = json.loads(payload)
+        except (ValueError, RecursionError):
+            raise HTTPException(422, "Invalid activity batch") from None
+        if not isinstance(body, dict) or "expected_account_id" not in body:
+            raise HTTPException(422, "Invalid activity batch")
+        if user != owner or body.pop("expected_account_id") != account:
+            raise HTTPException(409, "The authenticated account changed")
+
+        if body == {"action": "status"}:
+            body = {}
+        else:
+            # A delayed request cannot re-enable tracking or restore cleared data.
+            generation = body.get("generation")
+            control = set(body) == {"generation", "action"} and body["action"] in ("enable", "pause", "clear")
+            batch = (set(body) == {"generation", "batch_id", "counts"}
+                     and isinstance(body["batch_id"], str) and isinstance(body["counts"], dict))
+            if type(generation) is not int or generation < 0 or not (control or batch):
+                raise HTTPException(422, "Invalid activity batch")
+
+        def run():
+            try:
+                return human_activity(request, owner, account, **body)
+            except ActivityRateLimited:
+                raise HTTPException(429, "Activity submission limit reached") from None
+            except ValueError:
+                raise HTTPException(422, "Invalid activity batch") from None
+
+        result = await _run_bounded(run)
+        if result is None:
+            raise HTTPException(409, "Account or activity settings changed")
+        return await _clankshop_response(request, owner, account, {"account_id": account, "human": result})
 
     @router.get("/export.csv")
     async def export(request: Request, period: str = "7d", timezone: str = "UTC",

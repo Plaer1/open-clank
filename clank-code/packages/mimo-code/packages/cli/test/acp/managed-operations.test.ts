@@ -376,6 +376,31 @@ describe("managed non-stream operation router", () => {
     expect(language.doGenerateCalls[0].providerOptions).toEqual({ openai: { store: false, reasoningEffort: "none" } })
   })
 
+  test("learning cache policy applies only to this Anthropic request", async () => {
+    const language = new MockLanguageModelV3({
+      doGenerate: {
+        content: [{ type: "text", text: "answer" }],
+        finishReason: { unified: "stop", raw: "stop" },
+        usage: { inputTokens: { total: 2, noCache: 2, cacheRead: 0, cacheWrite: 0 },
+          outputTokens: { total: 3, text: 3, reasoning: 0 } },
+        warnings: [],
+      },
+    })
+    const model = ProviderTest.model({ id: ModelID.make("route-model"), providerID: ProviderID.make("connection-1"),
+      api: { id: "claude", npm: "@ai-sdk/anthropic", url: "https://example.com" } })
+    const messages = [{ role: "system", content: "role" }, { role: "user", content: "question" }]
+    for (const learningCache of ["long", "short", "off"]) {
+      ManagedProvider.resetForTest()
+      const {result} = await execute("chat.complete", { messages }, runtime({ getLanguage: async () => language,
+        modelForRoute: async () => model }), undefined, undefined, undefined, undefined, { learningCache })
+      expect(result.output).toEqual({ text:"answer" })
+    }
+    expect(language.doGenerateCalls[0].prompt[0].providerOptions?.anthropic?.cacheControl).toEqual({ type: "ephemeral", ttl: "1h" })
+    expect(language.doGenerateCalls[1].prompt[0].providerOptions?.anthropic?.cacheControl).toEqual({ type: "ephemeral" })
+    expect(language.doGenerateCalls[2].prompt[0].providerOptions?.anthropic?.cacheControl).toBeUndefined()
+    expect(model.cachePromptTTL).toBeUndefined()
+  })
+
   test("MiMo web.search uses the bounded hosted-search body transform and empty annotations stay ungrounded", async () => {
     const body = transformMimoSearchRequestBody({ model: "mimo-v2.5", messages: [] }, { count: 4, answer: false })
     expect(body.tools).toEqual([{ type: "web_search", max_keyword: 1, force_search: true, limit: 4 }])

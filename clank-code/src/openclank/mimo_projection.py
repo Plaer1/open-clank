@@ -68,6 +68,7 @@ _SMALL_MODEL_OPERATIONS = frozenset({"chat.stream", "chat.complete"})
 # must not be reused because one owner may have several independent routes and
 # billing lanes for the same family.
 _ADAPTER_NPM = {
+    "deepgram-listen": "@openclank/deepgram",
     "anthropic-messages": "@ai-sdk/anthropic",
     "copilot-chat": "@ai-sdk/github-copilot",
     "google-generative-ai": "@ai-sdk/google",
@@ -98,6 +99,7 @@ _MIGRATED_RUNTIME_IDENTITIES = {
 }
 
 _DEFAULT_APIS = {
+    ("deepgram", "default"): "https://api.deepgram.com",
     ("anthropic", "default"): "https://api.anthropic.com/v1",
     ("deepseek", "default"): "https://api.deepseek.com",
     ("github-copilot", "default"): "https://api.githubcopilot.com",
@@ -264,6 +266,9 @@ def _runtime_api(connection: ProviderConnection) -> str:
 
     path = parsed.path.rstrip("/")
     family, adapter = _runtime_identity(connection)
+    if family == "deepgram" and (raw != "https://api.deepgram.com" or adapter != "deepgram-listen"
+                                 or connection.billing_lane != "metered_api" or connection.settings):
+        raise ProjectionConfigurationError("Invalid Deepgram connection")
     if adapter == "ollama" or family == "ollama":
         if path.endswith("/api") or path.endswith("/v1"):
             path = path.rsplit("/", 1)[0]

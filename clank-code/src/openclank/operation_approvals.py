@@ -300,9 +300,9 @@ def _path_within(root: str, target: str) -> bool:
 def location_for_path(
     repository: FilePolicyRepository,
     path: str,
-    capability: str,
+    capability: str | None,
 ) -> Location | None:
-    """Deepest enabled Location containing ``path`` that allows ``capability``."""
+    """Deepest enabled Location containing the path. None checks membership only."""
     target = str(path or "").strip()
     if not target:
         return None
@@ -310,7 +310,7 @@ def location_for_path(
     for location in repository.list_locations():
         if not location.enabled or location.availability != "available":
             continue
-        if capability not in location.capabilities:
+        if capability is not None and capability not in location.capabilities:
             continue
         if location.kind == "exact_file":
             if _path_within(location.canonical_path, target) and _path_within(
@@ -328,7 +328,7 @@ def _location_for_scope(
     repository: FilePolicyRepository,
     *,
     subject_id: str,
-    capability: str,
+    capability: str | None,
     workspace_id: str = "",
     target_path: str = "",
 ) -> Location | None:
@@ -350,7 +350,7 @@ def _location_for_scope(
             return None
         if not location.enabled or location.availability != "available":
             return None
-        if capability not in location.capabilities:
+        if capability is not None and capability not in location.capabilities:
             return None
         if target_path and not _path_within(location.canonical_path, target_path):
             return None
@@ -388,8 +388,8 @@ def record_operation_approval(
 ) -> bool:
     """Persist one typed canonical OperationApproval.
 
-    Returns False when the context cannot be persisted safely. Callers retain
-    only the current Once approval; no legacy writer is permitted.
+    Returns False when the context cannot be persisted safely. A failed
+    save is not permission to proceed.
     """
     lifetime = str(lifetime or "").strip().lower()
     if lifetime not in {"chat", "workspace", "always"}:
@@ -412,6 +412,9 @@ def record_operation_approval(
         if context is None:
             return False
         repo, subject_id = context
+        if permission_type == "native-shell-destructive" and target_path:
+            if not os.path.isabs(target_path) or not os.path.isdir(target_path):
+                return False
         location = _location_for_scope(
             repo,
             subject_id=subject_id,
@@ -424,6 +427,12 @@ def record_operation_approval(
         if location is None and not (
             permission_type == "native-shell-destructive" and isinstance(resource, str)
             and re.fullmatch("[0-9a-f]{64}", resource)
+            # A workspace without execute capability can still bind exact
+            # consent. A stale or mismatched workspace cannot.
+            and (not (stable_workspace or target_path) or _location_for_scope(
+                repo, subject_id=subject_id, capability=None, workspace_id=stable_workspace,
+                target_path=target_path,
+            ) is not None)
         ):
             return False
         if pattern != "*" and capability in ("read", "write"):
@@ -472,8 +481,8 @@ def _pattern_candidates(
     candidates = {approval_resource_ref(permission_type, "*", resource)}
     target = str(filepath or "").strip()
     if target:
-        current = os.path.dirname(os.path.normcase(os.path.abspath(target)))
-        root = os.path.normcase(os.path.abspath(location.canonical_path))
+        current = os.path.dirname(os.path.abspath(target))
+        root = os.path.abspath(location.canonical_path)
         while current and _path_within(root, current):
             candidates.add(approval_resource_ref(permission_type, current, resource))
             parent = os.path.dirname(current)
@@ -510,7 +519,8 @@ def match_operation_approval(
         stable_workspace = str(workspace_id or "").strip()
         if stable_workspace:
             stable_workspace = repo.legacy_target("workspace", subject_id + ":" + stable_workspace, fallback=stable_workspace)
-        if filepath:
+        supplied = filepath
+        if filepath and os.name != "nt":
             filepath = os.path.realpath(filepath)
         if repo.approval_match(subject_id=subject_id, permission_type=str(permission_type), filepath=filepath,
             resource=resource, session_id=str(session_id or ""), workspace_id=stable_workspace):
@@ -524,12 +534,21 @@ def match_operation_approval(
         )
         if location is None:
             return False
+        if supplied and os.name == "nt":
+            from src.openclank.file_policy_compat import _windows_path_matches
+            filepath = os.path.realpath(supplied)
+            if not _windows_path_matches(location.canonical_path, supplied, filepath,
+                                         exact=location.kind == "exact_file"):
+                return False
         candidates = _pattern_candidates(
             permission_type,
             filepath=filepath,
             resource=resource,
             location=location,
         )
+        if supplied and os.name == "nt":
+            candidates &= _pattern_candidates(permission_type, filepath=supplied,
+                                               resource=resource, location=location)
         return repo.match_operation_approval(
             subject_id=subject_id,
             location_id=location.id,

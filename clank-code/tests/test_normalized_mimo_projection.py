@@ -709,16 +709,17 @@ def test_legacy_shared_projection_is_secret_free_and_cannot_run(normalized_db):
 
 def test_profile_only_delta_drains_but_cannot_claim_same_admitted_route(normalized_db, monkeypatch):
     import routes.prefs_routes as prefs
-    saved = {}
+    saved = {"snapshot": False}
     monkeypatch.setattr(prefs, "_load_for_user", lambda owner: {"agent_settings": saved})
     with normalized_db() as db:
         connection = _connection(db, "pcn_profile_delta")
         _route(db, connection, "pmr_profile_delta", "gpt-a")
         db.commit()
     first = build_projection_snapshot("alice")
-    saved.update({"workflow": {"maxDepth": 3}, "snapshot": False})
+    saved["workflow"] = {"maxDepth": 3}
     new = build_projection_snapshot("alice")
-    assert new.profile_settings == {"workflow": {"maxDepth": 3}, "snapshot": False}
+    # Legacy Git snapshot preferences never enter the managed worker profile.
+    assert new.profile_settings == {"workflow": {"maxDepth": 3}}
     assert first.fingerprint != new.fingerprint
     assert safe_additive_delta(first, new) is True
     assert first.run_closure("pcn_profile_delta", "gpt-a") != new.run_closure("pcn_profile_delta", "gpt-a")
@@ -825,3 +826,20 @@ def test_opencode_go_projection_keeps_subscription_endpoint(normalized_db):
         "npm": "@ai-sdk/openai",
         "api": "https://opencode.ai/inference/go/openai/v1",
     }
+
+
+def test_deepgram_projection_has_pinned_endpoint_and_no_secrets(normalized_db):
+    with normalized_db() as db:
+        connection = _connection(db, "pcn_deepgram", family="deepgram", adapter="deepgram-listen")
+        _route(db, connection, "pmr_nova3", "nova-3", operations=["audio.transcribe"])
+        db.commit()
+        snapshot = build_projection_snapshot("alice")
+        projected = snapshot.providers["pcn_deepgram"]
+        assert projected["api"] == "https://api.deepgram.com"
+        assert projected["npm"] == "@openclank/deepgram"
+        assert projected["models"]["nova-3"]["options"]["_openclankOperations"] == ["audio.transcribe"]
+        assert not snapshot.credentials and "credential_envelope" not in json.dumps(projected)
+        connection.normalized_url = "https://other.example"
+        db.commit()
+        with pytest.raises(ProjectionConfigurationError, match="Deepgram"):
+            build_projection_snapshot("alice")

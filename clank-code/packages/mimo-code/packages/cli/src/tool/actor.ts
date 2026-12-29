@@ -1003,6 +1003,11 @@ Report the outcome and evidence through the existing task result.`
           if (binding && current()) derivedWorkspace={chatID:binding.stableChatID,workspaceID:binding.authorityWorkspaceID,current}
         }
         yield* ctx.metadata({ title: op.description, metadata: { workerBrief, requestedModel } })
+        // Carry the exact accepted run through the signed tool part. Never
+        // recover it by looking up an actor that might already be reassigned.
+        let childRevision: number | undefined
+        const transfer = (kind: "handoff" | "return") =>
+          childRevision === undefined ? {} : { actorTransfer: { version: 1, kind, childRevision } }
         const spawnResult = yield* actor.spawn({
           mode: "subagent",
           nativeDelegation,
@@ -1031,11 +1036,14 @@ Report the outcome and evidence through the existing task result.`
             if (op.action === "run" && ctx.abort.aborted)
               bridge.fork(actor.cancel(ctx.sessionID, id, "graceful"))
           },
-          onReady: ({ actorID, sessionID }) =>
-            ctx.metadata({
+          onReady: ({ actorID, sessionID, executionRevision }) => {
+            if (sessionID === ctx.sessionID && currentParentID === parentActorID && !ctx.abort.aborted)
+              childRevision = executionRevision
+            return ctx.metadata({
               title: op.description,
-              metadata: { sessionId: sessionID, actorId: actorID, workerBrief, requestedModel },
-            }),
+              metadata: { sessionId: sessionID, actorId: actorID, workerBrief, requestedModel, ...transfer("handoff") },
+            })
+          },
           ...(!priorActor && !op.actor_id && execution && ctx.callID && ManagedProvider.workerNamingEnabled(execution) ? {
             onReadyBackground: ({actorID,sessionID}: {actorID:string;sessionID:SessionID}) => Effect.gen(function* () {
               const host=ManagedProvider.currentActorHostContext(ctx.sessionID,execution.actorID,execution.executionRevision)
@@ -1072,6 +1080,7 @@ Report the outcome and evidence through the existing task result.`
             metadata: {
               sessionId: spawnResult.sessionID,
               actorId: spawnResult.actorID,
+              ...(!ctx.abort.aborted ? transfer("handoff") : {}),
               workerBrief,
               ...(spawnResult.effectiveModel ? { model: spawnResult.effectiveModel } : {}),
               ...(spawnResult.requestedModel ? { requestedModel: spawnResult.requestedModel } : {}),
@@ -1142,6 +1151,7 @@ Report the outcome and evidence through the existing task result.`
           metadata: {
             sessionId: spawnResult.sessionID,
             actorId: spawnResult.actorID,
+            ...(outcome.status === "success" && !ctx.abort.aborted ? transfer("return") : {}),
             workerBrief,
               ...(spawnResult.effectiveModel ? { model: spawnResult.effectiveModel } : {}),
             ...(spawnResult.requestedModel ? { requestedModel: spawnResult.requestedModel } : {}),

@@ -91,10 +91,13 @@ async function exchange(endpoint: string, request: CredentialCallbackRequest, no
       socket.destroy()
     }
     // Bound total elapsed time even when the other end trickles bytes.
+    // A tool continuation revalidates the catalog and each settled receipt.
+    // Give those checks the longer budget without retrying a consumed receipt.
+    const continuation = request.operation === "provider.http.o08_continue" || request.operation === "provider.oauth.o08_continue"
     const timer = setTimeout(() => {
       reject(new Error("Credential callback timed out"))
       socket.destroy()
-    }, responseLimit === MAX_BROWSER_RESULT_FRAME_BYTES ? 10_000 : 3_000)
+    }, continuation || responseLimit === MAX_BROWSER_RESULT_FRAME_BYTES ? 10_000 : 3_000)
     socket.once("close", () => {
       frame.fill(0)
       clearTimeout(timer)
