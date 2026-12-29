@@ -132,7 +132,21 @@ def test_service_worker_precaches_only_released_catalogs_and_manifests():
     assert "/static/js/i18n.js" in worker
     assert "/static/js/custom-context-menu.js" in worker
     released = REGISTRY["released_locales"]
-    assert released == ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko"]
+    assert released == ["en", "ja", "zh-Hans", "zh-Hant", "ru", "hi", "es", "es-419", "ar", "ko", "fr"]
     catalogs = {REGISTRY["locales"][locale]["catalog"] for locale in released}
     assert set(re.findall(r"'/static/i18n/([^/']+)\.json'", worker)) == catalogs | {"registry"}
     assert set(re.findall(r"'/static/manifest\.([^/']+)\.json'", worker)) == set(released)
+
+
+def test_french_manifest_and_official_help_follow_the_released_catalog():
+    english, french = load("en.json"), load("fr.json")
+    assets = ROOT / "static"
+    original = json.loads((assets / "manifest.json").read_text(encoding="utf-8"))
+    manifest = json.loads((assets / "manifest.fr.json").read_text(encoding="utf-8"))
+    description = "ui.self.hosted.ai.chat.with.memory.documents.and.tools"
+    assert manifest == {**original, "lang": "fr", "description": french[description]}
+    assert french[description] != english[description]
+    bodies = [key for key in english if key.startswith("docs.openclank-docs-") and key.endswith(".body")]
+    assert bodies
+    for key in bodies:
+        assert french[key].strip() and french[key] != english[key], key

@@ -1300,7 +1300,8 @@ async function repairLocaleGoogle(locale) {
   await translateLocaleGoogle(locale);
 }
 
-function generateLocalizedManifests() {
+function generateLocalizedManifests(onlyLocale) {
+  if (onlyLocale && !Object.hasOwn(LOCALES, onlyLocale)) throw new Error(`Unknown locale: ${onlyLocale}`);
   const sourceManifest = readJson(path.join(ROOT, 'static', 'manifest.json'), {});
   const english = readJson(path.join(I18N_DIR, 'en.json'), {});
   const descriptionKey = Object.keys(english).find(key => english[key] === sourceManifest.description);
@@ -1309,17 +1310,18 @@ function generateLocalizedManifests() {
     if (!cache.has(name)) cache.set(name, readJson(path.join(I18N_DIR, `${name}.json`), {}));
     return cache.get(name);
   };
-  for (const [locale, meta] of Object.entries(LOCALES)) {
+  const locales = onlyLocale ? [onlyLocale] : Object.keys(LOCALES);
+  for (const locale of locales) {
+    const meta = LOCALES[locale];
     const catalogName = meta.catalog || locale;
     const catalog = catalogName === 'en' ? english : loadCatalog(catalogName);
     writeJson(path.join(ROOT, 'static', `manifest.${locale}.json`), {
       ...sourceManifest,
       lang: meta.html_lang || catalogName,
-      name: meta.name,
       description: catalog[descriptionKey] || sourceManifest.description,
     });
   }
-  process.stdout.write(`generated manifests=${Object.keys(LOCALES).length}\n`);
+  process.stdout.write(`generated manifests=${locales.length}\n`);
 }
 
 async function main() {
@@ -1339,13 +1341,13 @@ async function main() {
     }));
   } else if (command === 'repair-google-all') {
     for (const id of Object.keys(GOOGLE_CODES)) await repairLocaleGoogle(id);
-  } else if (command === 'manifests') generateLocalizedManifests();
+  } else if (command === 'manifests') generateLocalizedManifests(locale);
   else if (command === 'freeze' || command === 'structured-extract') {
     const script = path.join(ROOT, 'scripts', command === 'freeze' ? 'i18n_freeze.py' : 'i18n_structured_extract.py');
     const extra = process.argv.slice(3);
     execFileSync('python3', [script, ...extra], { stdio: 'inherit', cwd: ROOT });
   } else {
-    throw new Error('usage: node scripts/i18n-catalog.mjs audit|extract|import-donor DONOR|validate|freeze|structured-extract|translate LOCALE|translate-all|translate-google LOCALE|translate-google-all|repair-google-all|manifests');
+    throw new Error('usage: node scripts/i18n-catalog.mjs audit|extract|import-donor DONOR|validate|freeze|structured-extract|translate LOCALE|translate-all|translate-google LOCALE|translate-google-all|repair-google-all|manifests [LOCALE]');
   }
 }
 

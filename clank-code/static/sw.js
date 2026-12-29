@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v375-devices';
+const CACHE_NAME = 'open-clank-v376-fr';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync
@@ -60,6 +60,7 @@ const PRECACHE = [
   '/static/i18n/es-419.json',
   '/static/i18n/ar.json',
   '/static/i18n/ko.json',
+  '/static/i18n/fr.json',
   '/static/manifest.en.json',
   '/static/manifest.ja.json',
   '/static/manifest.zh-Hans.json',
@@ -70,6 +71,7 @@ const PRECACHE = [
   '/static/manifest.es-419.json',
   '/static/manifest.ar.json',
   '/static/manifest.ko.json',
+  '/static/manifest.fr.json',
   '/static/js/storage.js',
   '/static/js/ui.js',
   '/static/js/markdown.js',

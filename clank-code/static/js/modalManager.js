@@ -1244,6 +1244,27 @@ export function close(id) {
   return finish();
 }
 
+// Localize the title separately: dynamic message slots normally hold user text.
+const _windowControlLabels = new WeakMap();
+function _labelWindowControl(button, modal, modalId, action) {
+  const t = text => window.openClankI18n?.t?.(text) ?? text;
+  const name = t(modal.getAttribute('aria-label') || _LABELS[modalId]?.label || 'window');
+  const title = t(action);
+  const template = action + ' {0}';
+  const translated = t(template);
+  button.title = title;
+  button.setAttribute('aria-label', translated === template
+    ? title + ' ' + name : translated.replace('{0}', () => name));
+  _windowControlLabels.set(button, { modal, modalId, action });
+}
+
+if (typeof document !== 'undefined') document.addEventListener('openclank:languagechange', () => {
+  for (const button of document.querySelectorAll('.modal-minimize-btn, .modal-maximize-btn')) {
+    const label = _windowControlLabels.get(button);
+    if (label) _labelWindowControl(button, label.modal, label.modalId, label.action);
+  }
+});
+
 /** Inject a minimize (`_`) button next to the close button in a modal.
  * Skips if a minimize button already exists (any class containing "minimize"). */
 export function injectMinimizeButton(modal, modalId) {
@@ -1259,8 +1280,7 @@ export function injectMinimizeButton(modal, modalId) {
     const sync = () => {
       const active = isAppletMaximized(frame);
       const action = active ? 'Restore' : 'Maximize';
-      maximize.title = action;
-      maximize.setAttribute('aria-label', action + ' ' + (modal.getAttribute('aria-label') || _LABELS[modalId]?.label || 'window'));
+      _labelWindowControl(maximize, modal, modalId, action);
       maximize.innerHTML = uiIcon(active ? 'collapse' : 'expand', 14);
     };
     maximize.addEventListener('click', event => {
@@ -1288,8 +1308,7 @@ export function injectMinimizeButton(modal, modalId) {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'modal-minimize-btn';
-  btn.title = 'Minimize';
-  btn.setAttribute('aria-label', `Minimize ${modal.getAttribute('aria-label') || _LABELS[modalId]?.label || 'window'}`);
+  _labelWindowControl(btn, modal, modalId, 'Minimize');
   btn.innerHTML = uiIcon('remove', 14);
   // Anchor the _/X pair to the right edge regardless of the header's
   // justify-content. Some headers (cookbook) use `space-between`, which

@@ -65,6 +65,14 @@ UsePreviousTasks=no
 SetupLogging=yes
 
 #if Target == "windows-x64"
+ShowLanguageDialog=no
+UsePreviousLanguage=no
+LanguageDetectionMethod=uilanguage
+
+[Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
+Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+
 [Registry]
 Root: HKCU; Subkey: "Software\OpenClank\Installer\windows-x64"; ValueType: string; ValueName: "Edition"; ValueData: "{#AppVersion}|{#ReleaseBeta}|{#Edition}"; Flags: uninsdeletevalue uninsdeletekeyifempty
 #endif
@@ -79,15 +87,62 @@ WizardInfoBefore=Licenses & credits
 InfoBeforeLabel=Read the acknowledgments and included notices.
 ClickNext=Choose Continue to proceed.
 FinishedHeadingLabel=Open Clank is ready
+#if Target == "windows-x64"
+fr.ButtonNext=&Continuer
+fr.ButtonBack=&Retour
+fr.WizardLicense=Conditions d’utilisation
+fr.LicenseLabel=Veuillez lire ces conditions avant d’utiliser Open Clank.
+fr.WizardInfoBefore=Licences et crédits
+fr.InfoBeforeLabel=Consultez les remerciements et les mentions incluses.
+fr.ClickNext=Choisissez Continuer pour passer à la suite.
+fr.FinishedHeadingLabel=Open Clank est prêt
+#endif
+
+[CustomMessages]
+SetupTitle=Open Clank Setup
+SetupVersion=Beta {#ReleaseBeta} · Windows
+MinimizeSetup=Minimize
+ToggleSize=Maximize or restore
+CloseSetup=Close setup
+WelcomeCopy=Install Open Clank for this Windows account. You can choose a destination, shortcuts and offline artwork before installing.
+DesktopShortcut=Create a desktop shortcut
+NoticeError=Unable to open the selected notice.
+IndexError=The setup notice index could not be read.
+WelcomeStep=Welcome
+TermsStep=Terms of use
+InstallStep=Install
+LaunchCopy=Launch Open Clank from the Start menu and create your account in the browser.
+VerifyError=The installed application files failed verification. Download a fresh installer and try again.
+ExistingPayload=A payload already exists at this location. Uninstall the previous beta first or choose a new location. Personal data and artwork are preserved on uninstall.
+#if Target == "windows-x64"
+fr.SetupTitle=Installation d’Open Clank
+fr.SetupVersion=Bêta {#ReleaseBeta} · Windows
+fr.MinimizeSetup=Réduire
+fr.ToggleSize=Agrandir ou restaurer
+fr.CloseSetup=Fermer l’assistant
+fr.WelcomeCopy=Installez Open Clank pour ce compte Windows. Choisissez d’abord le dossier de destination, les raccourcis et les illustrations hors ligne.
+fr.DesktopShortcut=Créer un raccourci sur le bureau
+fr.NoticeError=Impossible d’ouvrir la mention sélectionnée.
+fr.IndexError=Impossible de lire l’index des mentions de l’installation.
+fr.WelcomeStep=Bienvenue
+fr.TermsStep=Conditions d’utilisation
+fr.InstallStep=Installer
+fr.LaunchCopy=Lancez Open Clank depuis le menu Démarrer et créez votre compte dans le navigateur.
+fr.VerifyError=La vérification des fichiers installés a échoué. Téléchargez à nouveau le programme d’installation et réessayez.
+fr.ExistingPayload=Des fichiers d’installation existent déjà à cet emplacement. Désinstallez la version bêta précédente ou choisissez un autre emplacement. La désinstallation conserve vos données personnelles et vos illustrations.
+#endif
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopShortcut}"; Flags: unchecked
 
 [Files]
 Source: "{#ThemeArt}\*.ttf"; Flags: dontcopy
 Source: "{#ThemeArt}\*.png"; Flags: dontcopy
 Source: "..\static\icons\open-clank-appimage-eye.png"; Flags: dontcopy
 Source: "..\static\brand\open-clank\installer\terms.txt"; Flags: dontcopy
+#if Target == "windows-x64"
+Source: "{#SetupCredits}\terms-fr.txt"; Flags: dontcopy
+#endif
 Source: "{#SetupCredits}\credits-*.txt"; Flags: dontcopy
 Source: "{#SetupCredits}\notice-*.rtf"; Flags: dontcopy
 Source: "..\static\icons\open-clank-setup.ico"; DestDir: "{app}"; DestName: "open-clank.ico"; Flags: ignoreversion
@@ -349,19 +404,19 @@ begin
   TitlePanel.SetBounds(0,0,WizardForm.ClientWidth,H);
   TitlePanel.Anchors := [akLeft,akRight,akTop];
   PutArt(TitlePanel,'triangle.png',ScaleX(8),ScaleY(4),ScaleX(26),ScaleY(26),TitlePanel.Color);
-  TitleText := LabelOn(TitlePanel,'Open Clank Setup',ScaleX(39),ScaleY(6),ScaleX(170),ScaleY(26),$48bef6);
+  TitleText := LabelOn(TitlePanel,CustomMessage('SetupTitle'),ScaleX(39),ScaleY(6),ScaleX(225),ScaleY(26),$48bef6);
   TitleText.Font.Style := [fsBold];
   TitleText.Font.Size := 11;
-  Version := LabelOn(TitlePanel,'Beta {#ReleaseBeta} · Windows',TitlePanel.Width-ScaleX(260),ScaleY(8),ScaleX(158),ScaleY(21),$b0bfc5);
+  Version := LabelOn(TitlePanel,CustomMessage('SetupVersion'),TitlePanel.Width-ScaleX(260),ScaleY(8),ScaleX(158),ScaleY(21),$b0bfc5);
   Version.Font.Name := 'Comic Clank Mono';
   Version.Alignment := taRightJustify;
   Version.Anchors := [akTop,akRight];
   HookFrame(TitlePanel.Handle, CreateCallback(@TitleInput), 1);
   HookFrame(TitleText.Handle, CreateCallback(@TitleInput), 2);
   HookFrame(Version.Handle, CreateCallback(@TitleInput), 3);
-  FrameButton('−','Minimize',97,@MinimizeSetup);
-  FrameButton('□','Maximize or restore',65,@ToggleMax);
-  FrameButton('×','Close setup',33,@CloseSetup);
+  FrameButton('−',CustomMessage('MinimizeSetup'),97,@MinimizeSetup);
+  FrameButton('□',CustomMessage('ToggleSize'),65,@ToggleMax);
+  FrameButton('×',CustomMessage('CloseSetup'),33,@CloseSetup);
   Colors[0] := $48bef6; Colors[1] := $e8c762; Colors[2] := $53dea8;
   Colors[3] := $6e77ff; Colors[4] := $b06aed; Colors[5] := $e8a7b7;
   for I := 0 to 5 do Stripes[I] := Plate(TitlePanel, Colors[I]);
@@ -394,7 +449,7 @@ begin
   WizardForm.WelcomeLabel2.Font.Size := 12;
   WizardForm.WelcomeLabel2.StyleElements := [seClient,seBorder];
   WizardForm.WelcomeLabel2.Font.Color := $d6f4ff;
-  WizardForm.WelcomeLabel2.Caption := 'Install Open Clank for this Windows account. You can choose a destination, shortcuts and offline artwork before installing.';
+  WizardForm.WelcomeLabel2.Caption := CustomMessage('WelcomeCopy');
   ArtW := WizardForm.WelcomePage.Width-ScaleX(60);
   if ArtW > ScaleX(385) then ArtW := ScaleX(385);
   PutArt(WizardForm.WelcomePage,'wordmark.png',ScaleX(26),ScaleY(29),ArtW,ArtW*306 div 1600,$2c2725);
@@ -411,14 +466,17 @@ begin
   Name := 'notice-'+NoticeNumbers[CreditsList.ItemIndex]+'.rtf';
   if not FileExists(ExpandConstant('{tmp}\')+Name) then ExtractTemporaryFile(Name);
   if not LoadStringFromFile(ExpandConstant('{tmp}\')+Name,Body) then
-    RaiseException('Unable to open the selected notice.');
+    RaiseException(CustomMessage('NoticeError'));
   WizardForm.InfoBeforeMemo.RTFText := Body;
 end;
 
 procedure CreateTermsReader;
 var Terms: TNewMemo;
+    TermsFile: String;
 begin
-  ExtractTemporaryFile('terms.txt');
+  TermsFile := 'terms.txt';
+  if ActiveLanguage = 'fr' then TermsFile := 'terms-fr.txt';
+  ExtractTemporaryFile(TermsFile);
   Terms := TNewMemo.Create(WizardForm.LicensePage);
   Terms.Parent := WizardForm.LicensePage;
   Terms.SetBounds(WizardForm.LicenseMemo.Left,WizardForm.LicenseMemo.Top,
@@ -432,7 +490,7 @@ begin
   Terms.ReadOnly := True;
   Terms.WordWrap := True;
   Terms.ScrollBars := ssVertical;
-  Terms.Lines.LoadFromFile(ExpandConstant('{tmp}\terms.txt'));
+  Terms.Lines.LoadFromFile(ExpandConstant('{tmp}\') + TermsFile);
   Terms.TabOrder := WizardForm.LicenseMemo.TabOrder;
   WizardForm.LicenseMemo.Hide;
 end;
@@ -453,6 +511,7 @@ begin
     $01: Result := 'ar';
     $04: if (SubLang=1) or (SubLang=3) or (SubLang=5) or (SubLang=31) then Result := 'zh-Hant' else Result := 'zh-Hans';
     $0a: if (SubLang=1) or (SubLang=3) then Result := 'es' else Result := 'es-419';
+    $0c: Result := 'fr';
     $11: Result := 'ja';
     $12: Result := 'ko';
     $19: Result := 'ru';
@@ -468,10 +527,11 @@ var Names: TArrayOfString;
     IndexFile, Locale: String;
 begin
   Locale := CreditLocale;
+  if ActiveLanguage = 'fr' then Locale := 'fr';
   IndexFile := 'credits-'+Locale+'.txt';
   ExtractTemporaryFile(IndexFile);
   if not LoadStringsFromFile(ExpandConstant('{tmp}\')+IndexFile,Names) then
-    RaiseException('The setup notice index could not be read.');
+    RaiseException(CustomMessage('IndexError'));
   CreditsTitle := Names[0];
   CreditsDescription := Names[1];
   WizardForm.InfoBeforeClickLabel.Hide;
@@ -501,7 +561,8 @@ var Names: array[0..3] of String;
     Active,I: Integer;
 begin
   if WizardSilent then Exit;
-  Names[0] := 'Welcome'; Names[1] := 'Terms of use'; Names[2] := CreditsTitle; Names[3] := 'Install';
+  Names[0] := CustomMessage('WelcomeStep'); Names[1] := CustomMessage('TermsStep');
+  Names[2] := CreditsTitle; Names[3] := CustomMessage('InstallStep');
   if CurPageID=wpInfoBefore then begin
     WizardForm.PageNameLabel.Caption := CreditsTitle;
     WizardForm.PageDescriptionLabel.Caption := CreditsDescription;
@@ -531,8 +592,7 @@ begin
     CreateTermsReader;
     CreateNoticeReader;
   end;
-  WizardForm.FinishedLabel.Caption :=
-    'Launch Open Clank from the Start menu and create your account in the browser.';
+  WizardForm.FinishedLabel.Caption := CustomMessage('LaunchCopy');
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -543,7 +603,7 @@ begin
   if CurStep <> ssPostInstall then Exit;
   Command := ExpandConstant('{app}\payload\openclank.exe');
   if not Exec(Command, 'engine verify --json', ExpandConstant('{app}\payload'), SW_HIDE, ewWaitUntilTerminated, Code) or (Code <> 0) then
-    RaiseException('The installed application files failed verification. Download a fresh installer and try again.');
+    RaiseException(CustomMessage('VerifyError'));
 end;
 
 #ifdef EmojiPack
@@ -568,5 +628,5 @@ function PrepareToInstall(var NeedsRestart: Boolean): String;
 begin
   Result := '';
   if DirExists(ExpandConstant('{app}\payload')) then
-    Result := 'A payload already exists at this location. Uninstall the previous beta first or choose a new location. Personal data and artwork are preserved on uninstall.';
+    Result := CustomMessage('ExistingPayload');
 end;

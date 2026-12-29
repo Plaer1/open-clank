@@ -191,6 +191,17 @@ class CreditsRtf(HTMLParser):
             self.parts.append(" ")
 
 
+def french_terms():
+    """Keep the source terms available after the French reading copy."""
+    i18n = ROOT / "static/i18n"
+    english = json.loads((i18n / "en.json").read_text(encoding="utf-8"))
+    french = json.loads((i18n / "fr.json").read_text(encoding="utf-8"))
+    titles = {value: key for key, value in english.items()}
+    original = TERMS.read_text(encoding="utf-8").strip()
+    parts = [french[titles[text]] for text in original.split("\n\n")]
+    return "\n\n".join([*parts, french[titles["Original terms (English)"]], original])
+
+
 def windows_notices(directory, docs):
     import markdown
 
@@ -215,8 +226,15 @@ def windows_notices(directory, docs):
             body = rtf_text(body)
         (directory / f"notice-{number}.rtf").write_text(header + body + "}", encoding="ascii")
     (directory / "notice-list.txt").write_text("\n".join(names), encoding="utf-8-sig")
+    windows_indexes(directory, labels)
+
+
+def windows_indexes(directory, labels):
+    """Write translated navigation without changing the numbered license bodies."""
     from src.openclank.official_credits import CREDIT_LABELS, NAV_TITLE, NOTICE_LIST, credit_locales, credit_strings
     for locale in credit_locales():
+        if locale == "fr":
+            (directory / "terms-fr.txt").write_text(french_terms(), encoding="utf-8-sig")
         messages = credit_strings(locale)
         rows = []
         for number, (name, label) in enumerate(labels.items()):

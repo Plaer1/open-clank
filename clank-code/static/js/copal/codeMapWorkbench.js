@@ -2024,6 +2024,30 @@ export function mountCodeMapWorkbench(options) {
   function menuScopeCurrent(c){return current()&&c&&c.workspace===workspace&&c.epoch===epoch;}
   function menuIsCurrent(c){return menuScopeCurrent(c)&&codeMapKey(c)===codeMapKey(menuCapture());}
 
+  // The optional stale notice and first count are adjacent in the source.
+  // Keep the captured values separate when switching languages in an open preview.
+  let exportDetails = null;
+  function localizeExportDetails() {
+    const i18n = globalThis.window?.openClankI18n;
+    if (!exportDetails || !i18n?.key) return;
+    const { details, source, stale, counts, layout } = exportDetails;
+    if (i18n.locale !== 'fr') {
+      if (details.hasAttribute('data-i18n-skip')) {
+        details.removeAttribute('data-i18n-skip');
+        updateText(details, source);
+      }
+      return;
+    }
+    const notice = stale ? i18n.key('ui.this.receipt.is.stale.refresh.the.graph.before.exporting') + ' ' : '';
+    const positions = layout
+      ? i18n.key('ui.the.settled') + ' ' + i18n.key('ui.' + layout)
+      : i18n.key('ui.a.schematic.grid');
+    details.setAttribute('data-i18n-skip', '');
+    updateText(details, i18n.key('ui.value.value.displayed.nodes.value.relationships.value.loaded.nodes.and',
+      [notice, ...counts, positions]));
+  }
+  listen(document, 'openclank:languagechange', localizeExportDetails);
+
   function showExportPreview(c) {
     if (!menuIsCurrent(c) || view !== 'map' || !renderedProjection) return;
     const build = () => codeGraphExportSnapshot(renderedProjection, {
@@ -2038,6 +2062,9 @@ export function mountCodeMapWorkbench(options) {
     });
     const snapshot=build(), frozen=codeGraphExportJSON(snapshot), stale=snapshot.receipt.freshness==='stale';
     const details=el('p',{text:`${stale?'This receipt is stale. Refresh the graph before exporting. ':''}${snapshot.nodes.length} displayed nodes, ${snapshot.edges.length} relationships. ${snapshot.omissions.nodes} loaded nodes and ${snapshot.omissions.edges} loaded relationships omitted. Source text, absolute paths, account and activity fields are excluded. Coverage may be incomplete. SVG and Canvas use ${snapshot.layout ? 'the settled '+presentation+' positions' : 'a schematic grid'}; SVG shortens labels. Cypher is data for review.`});
+    exportDetails = { details, source:details.textContent, stale, layout:snapshot.layout ? presentation : null,
+      counts:[snapshot.nodes.length, snapshot.edges.length, snapshot.omissions.nodes, snapshot.omissions.edges] };
+    localizeExportDetails();
     const save=(format)=>{
       if (stale || !menuIsCurrent(c) || !renderedProjection || codeGraphExportJSON(build()) !== frozen) { exportPanel.replaceChildren(el('p',{text:'Graph changed. Open a fresh export preview.'})); return; }
       downloadGraphSnapshot(snapshot,format);
