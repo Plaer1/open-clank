@@ -50,12 +50,16 @@ def test_get_default_data_dir_normal():
         assert res == os.path.join(get_app_root(), "data")
 
 
-def test_get_default_data_dir_frozen():
+def test_get_default_data_dir_frozen(monkeypatch, tmp_path):
     """Verify that get_default_data_dir resolves to a persistent user path under ~ when frozen."""
+    monkeypatch.setattr(os.path, "expanduser", lambda _: str(tmp_path))
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "local"))
     with mock.patch.object(sys, "frozen", True, create=True):
-        res = get_default_data_dir()
-        expected = os.path.join(os.path.expanduser("~"), ".open-clank", "data")
-        assert res == expected
+        existing = tmp_path / ".open-clank" / "data"
+        expected = tmp_path / "local/OpenClank/data" if sys.platform == "win32" else existing
+        assert Path(get_default_data_dir()) == expected
+        existing.mkdir(parents=True)
+        assert Path(get_default_data_dir()) == existing
 
 
 def test_get_default_data_dir_preserves_legacy_frozen_root_for_explicit_migration(tmp_path):
@@ -101,8 +105,8 @@ def test_resolve_browser_honors_explicit_override(monkeypatch, tmp_path):
     assert identity.version == "test-browser 1.0"
 
 
-def test_resolve_runtime_bundle_has_admitted_components(tmp_path):
+def test_resolve_runtime_bundle_has_admitted_components(runtime_worker):
     bundle = resolve_runtime_bundle(Path(__file__).resolve().parents[1])
     assert bundle["python"]["path"]
-    assert bundle["lifetools"]["path"].endswith("src/openclank/lifetools_server.py")
-    assert bundle["memery_worker"]["path"].endswith(("memery-worker", "memery-worker.exe"))
+    assert Path(bundle["lifetools"]["path"]).as_posix().endswith("src/openclank/lifetools_server.py")
+    assert Path(bundle["memery_worker"]["path"]) == runtime_worker

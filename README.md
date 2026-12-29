@@ -66,6 +66,28 @@ For an isolated Linux x86_64 server, use [Open Clank with Minimal](clank-code/do
 
 Building from source? Start in [clank-code/](clank-code/) and follow the [source setup guide](clank-code/docs/setup.md).
 
+### Docker Compose (experimental)
+
+From the repository root with Docker Compose v2 and Linux containers, run
+
+```sh
+docker compose up -d
+```
+
+The first build downloads dependencies and compiles the engine and Rust workers.
+Check `docker compose ps` and `docker compose logs -f openclank` for progress.
+Open [127.0.0.1:7777](http://127.0.0.1:7777), create the first administrator,
+then add a provider in **Settings → Provider/Model Management** and select its
+model in Chat. For a provider running on the host, use `host.docker.internal`
+with its listening port if reachable from Docker.
+
+The port is local only. To change it, set `OPENCLANK_HOST_PORT` in your shell
+or copy [.env.example](.env.example) to a new root `.env` before starting.
+Keep provider credentials in the app. The named `data` volume holds accounts,
+settings, chats and Copal journals. The `home` volume holds user configuration
+and files. Back up both. `docker compose down` keeps them, while `down -v`
+deletes them. After source changes use `docker compose up -d --build`.
+
 Agents use the server account’s OS permissions. Read the [security guide](.github/SECURITY.md) before granting access to personal files.
 
 [Upgrade](clank-code/docs/upgrading.md) · [Backup and restore](clank-code/docs/backup-restore.md) · [Known limits](clank-code/docs/known-limits.md) · [Contribute](.github/CONTRIBUTING.md)

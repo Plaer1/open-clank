@@ -481,6 +481,17 @@ def load_vendor_manifest(repo_root: Path | str | None = None) -> dict[str, Any]:
     return manifest
 
 
+# With core.symlinks=false Git writes the target bytes as ordinary files.
+# Only these non-executable, non-runtime assets have a portable spelling.
+# Keep every other path and any changed bytes subject to normal verification.
+_VENDOR_LINK_STUBS = {
+    "packages/extensions/zed/LICENSE": b"../../../LICENSE",
+    "sdks/vscode/images/button-dark.svg": b"../../../packages/identity/mark.svg",
+    "sdks/vscode/images/button-light.svg": b"../../../packages/identity/mark-light.svg",
+    "sdks/vscode/images/icon.png": b"../../../packages/identity/mark-512x512.png",
+}
+
+
 def source_fingerprint(vendor_root: Path | str) -> str:
     """Hash admitted portable source while excluding declared incidental state.
 
@@ -524,6 +535,9 @@ def source_fingerprint(vendor_root: Path | str) -> str:
                 if sys.platform == "win32":
                     target = target.replace("\\", "/")
                 digest.update(target.encode("utf-8"))
+            elif (stub := _VENDOR_LINK_STUBS.get(relative_text)) and path.is_file() and path.read_bytes() == stub:
+                digest.update(b"symlink\0")
+                digest.update(stub)
             elif path.is_file():
                 digest.update(b"file\0")
                 with path.open("rb") as handle:

@@ -3,6 +3,8 @@ import json
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 import src.agent_loop as al
 from src.agent_tools import ToolBlock
 from src.tool_execution import execute_tool_block
@@ -36,6 +38,20 @@ def _events(chunks):
 
 def _delta_chunk(text):
     return "data: " + json.dumps({"delta": text}) + "\n\n"
+
+
+@pytest.fixture(scope="module", autouse=True)
+def isolated_tool_index(tmp_path_factory):
+    # Indexing tools creates tables before app startup can initialize the
+    # memory schema. Keep that catalog out of the session's memory store.
+    from src import tool_index
+
+    path = tmp_path_factory.mktemp("tool-policy") / "catalog.db"
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(tool_index, "_tool_index", tool_index.MemeryToolIndex(str(path)))
+        patch.setattr(tool_index, "_last_attempt", 0.0)
+        tool_index.get_tool_index().index_builtin_tools()
+        yield
 
 
 def _patch_loop_basics(monkeypatch):
@@ -95,19 +111,38 @@ def test_normal_policy_preserves_existing_disabled_tools():
     assert not policy.blocks("bash")
 
 
+def _agent_access(monkeypatch, tmp_path, folder, *, admin):
+    from src.openclank.file_policy import FilePolicyRepository
+
+    database = tmp_path / "authority.sqlite"
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_DB_PATH", str(database))
+    repo = FilePolicyRepository(database)
+    users = {
+        "admin": {"account_id": "account-admin", "is_admin": True},
+        "alice": {"account_id": "account-alice", "is_admin": admin},
+    }
+    auth = tmp_path / "auth.json"
+    auth.write_text(json.dumps({"users": users}), encoding="utf-8")
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    repo.sync_subjects(users)
+    location = repo.create_location(actor_subject_id="account-admin", path=str(folder),
+                                    kind="directory", capabilities=("read", "write"))
+    grant = dict(actor_subject_id="account-admin", subject_id="account-alice",
+                 location_id=location.id, capabilities=("read", "write"))
+    people = repo.create_binding(binding_class="people", **grant)
+    repo.create_binding(binding_class="agent", **grant)
+    return repo, people
+
+
 def test_strict_native_worker_stays_closed_while_rust_tools_are_projected(monkeypatch, tmp_path):
     from src import tool_security
-    from src.openclank.filesystem_registry import FilesystemRootRegistry
 
     blocked = tool_security.strict_native_agent_tools_blocked("alice")
     assert tool_security.STRICT_NATIVE_MIMO_TOOLS.issubset(blocked)
 
-    registry_path = tmp_path / "roots.json"
     workspace = tmp_path / "workspace"
     workspace.mkdir()
-    registry = FilesystemRootRegistry(registry_path)
-    registry.add("alice", str(workspace), "recursive_directory", ["read", "write"])
-    monkeypatch.setenv("OPEN_CLANK_FILES_REGISTRY", str(registry_path))
+    _agent_access(monkeypatch, tmp_path, workspace, admin=True)
     monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda _owner: True)
 
     projected = tool_security.brokered_agent_file_tools("alice", str(workspace))
@@ -127,23 +162,17 @@ def test_strict_native_worker_stays_closed_while_rust_tools_are_projected(monkey
 
 def test_brokered_agent_tools_intersect_non_admin_visibility(monkeypatch, tmp_path):
     from src import tool_security
-    from src.openclank.filesystem_registry import FilesystemRootRegistry
 
-    registry_path = tmp_path / "roots.json"
     visible = tmp_path / "visible"
     workspace = visible / "workspace"
     workspace.mkdir(parents=True)
-    registry = FilesystemRootRegistry(registry_path)
-    ceiling = registry.add("admin", str(visible), "recursive_directory", ["read", "write"])
-    assignment = registry.assign_visibility("admin", "alice", ceiling["id"], ["read", "write"])
-    registry.add("alice", str(workspace), "recursive_directory", ["read", "write"])
-    monkeypatch.setenv("OPEN_CLANK_FILES_REGISTRY", str(registry_path))
+    repo, assignment = _agent_access(monkeypatch, tmp_path, visible, admin=False)
     monkeypatch.setattr(tool_security, "owner_is_admin_or_single_user", lambda _owner: False)
 
     assert {"write_file", "edit_file"}.issubset(
         tool_security.brokered_agent_file_tools("alice", str(workspace))
     )
-    registry.update_visibility("admin", assignment["id"], capabilities=["read"])
+    repo.update_binding(assignment.id, actor_subject_id="account-admin", capabilities=["read"])
     assert tool_security.brokered_agent_file_tools("alice", str(workspace)) == {
         "read_file", "ls", "glob", "grep",
     }
@@ -304,10 +333,15 @@ def test_agent_loop_policy_blocks_disabled_web_tool_call_before_execution(monkey
     assert blocked[0]["exit_code"] == 1
 
 
-def test_executor_policy_backstop_blocks_tools():
+def test_executor_policy_backstop_blocks_tools(monkeypatch, tmp_path):
+    from core.auth import AuthManager
+
+    auth = tmp_path / "auth.json"
+    monkeypatch.setenv("OPEN_CLANK_AUTHORITY_AUTH_PATH", str(auth))
+    assert AuthManager(str(auth)).setup("alice", "temporary-test-password")
     policy = build_effective_tool_policy(last_user_message="Do not use tools.")
     desc, result = asyncio.run(
-        execute_tool_block(ToolBlock("bash", "echo should-not-run"), tool_policy=policy)
+        execute_tool_block(ToolBlock("bash", "echo should-not-run"), owner="alice", tool_policy=policy)
     )
     assert desc == "bash: BLOCKED"
     assert result["exit_code"] == 1

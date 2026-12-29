@@ -301,6 +301,7 @@ def ensure_native_workers():
     if sys.platform in {"darwin", "linux"}:
         history_tools += ("openclank-history-prepare-copy", "openclank-history-index-copy")
     builds = [
+        (root / "packages/openclank-agent-supervisor", ("openclank-agent-supervisor",)),
         (root / "native/memery", ("memery-worker", "memery-migrate")),
         (root / "packages/openclank-history", history_tools),
     ]

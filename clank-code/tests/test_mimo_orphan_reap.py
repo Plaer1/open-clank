@@ -4,7 +4,7 @@ Personal mimo processes and another live Open Clank instance are never targets.
 """
 from pathlib import Path
 
-from app import _is_orphaned_open_clank_agent_worker
+from src.openclank.worker_lifecycle import _is_orphaned_open_clank_agent_worker
 
 
 _BUNDLED_MIMO = str((Path(__file__).resolve().parents[1] / "bin" / "mimo").resolve())

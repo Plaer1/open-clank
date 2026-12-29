@@ -17,6 +17,7 @@ __pycache__/
 .ruff_cache/
 /.env
 /.env.*
+!/.env.example
 /data/
 /data.before-restore-*/
 /data.failed-restore-*/

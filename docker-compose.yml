@@ -1,0 +1,28 @@
+services:
+  openclank:
+    build: .
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "127.0.0.1:${OPENCLANK_HOST_PORT:-7777}:7777"
+    environment:
+      # HTTP is published on loopback only. Docker forwards from a bridge IP.
+      SECURE_COOKIES: "false"
+      ALLOWED_ORIGINS: "http://127.0.0.1:${OPENCLANK_HOST_PORT:-7777},http://localhost:${OPENCLANK_HOST_PORT:-7777}"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      # Includes SQLite, auth, provider settings and Copal journals (copal-vaults).
+      - data:/app/data
+      - home:/home/openclank
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:7777/api/ready', timeout=20).close()"]
+      start_period: 90s
+      interval: 30s
+      timeout: 25s
+      retries: 3
+
+volumes:
+  data:
+  home:

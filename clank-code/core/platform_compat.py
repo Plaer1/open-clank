@@ -72,14 +72,15 @@ def detached_popen_kwargs() -> dict:
     return {"start_new_session": True}
 
 
-def pid_alive(pid: Optional[int]) -> bool:
+def pid_alive(pid: Optional[int], *, assume_alive_on_error: bool = False) -> bool:
     """True if a process with ``pid`` is currently running.
 
     POSIX uses the classic ``os.kill(pid, 0)`` probe. That is **unsafe on
     Windows**: CPython's ``os.kill`` calls ``TerminateProcess(handle, sig)`` for
     any signal other than CTRL_C/CTRL_BREAK, so ``os.kill(pid, 0)`` would *kill*
     the process it is checking. We instead open the process and read its exit
-    code via the Win32 API.
+    code via the Win32 API. Callers protecting a live claim can treat
+    inconclusive probes as alive to avoid taking ownership prematurely.
     """
     if not pid:
         return False
@@ -101,19 +102,22 @@ def pid_alive(pid: Optional[int]) -> bool:
             PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid)
         )
         if not handle:
-            return False
+            # ERROR_INVALID_PARAMETER indicates a nonexistent PID.
+            return assume_alive_on_error and ctypes.get_last_error() != 87
         try:
             code = wintypes.DWORD()
             if kernel32.GetExitCodeProcess(handle, ctypes.byref(code)):
                 return code.value == STILL_ACTIVE
-            return False
+            return assume_alive_on_error
         finally:
             kernel32.CloseHandle(handle)
     try:
         os.kill(pid, 0)
         return True
-    except (OSError, ProcessLookupError):
+    except ProcessLookupError:
         return False
+    except OSError:
+        return assume_alive_on_error
 
 
 def kill_process_tree(pid: Optional[int]) -> None:

@@ -320,3 +320,22 @@ def test_run_ssh_command_uses_built_argv(monkeypatch):
     assert captured["kwargs"]["timeout"] == 7
     assert captured["kwargs"]["capture_output"] is True
     assert captured["kwargs"]["text"] is False
+
+
+def test_inconclusive_windows_process_probe_preserves_claims(monkeypatch):
+    import ctypes
+    from unittest.mock import Mock
+
+    kernel = Mock()
+    kernel.OpenProcess.return_value = None
+    monkeypatch.setattr(platform_compat, "IS_WINDOWS", True)
+    monkeypatch.setattr(ctypes, "WinDLL", lambda *a, **kw: kernel, raising=False)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: 5, raising=False)
+    assert not platform_compat.pid_alive(123)
+    assert platform_compat.pid_alive(123, assume_alive_on_error=True)
+    monkeypatch.setattr(ctypes, "get_last_error", lambda: 87)
+    assert not platform_compat.pid_alive(123, assume_alive_on_error=True)
+    kernel.OpenProcess.return_value = 42
+    kernel.GetExitCodeProcess.return_value = False
+    assert platform_compat.pid_alive(123, assume_alive_on_error=True)
+    kernel.CloseHandle.assert_called_once_with(42)

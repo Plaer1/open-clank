@@ -24,6 +24,7 @@ from typing import Any, Mapping
 from core.atomic_io import atomic_write_json
 from core.database import SessionLocal
 from core.operation_models import AccountLifecycleOperation, operation_utcnow
+from core.platform_compat import pid_alive
 from services.memory.skill_lifecycle import locked
 from src.constants import DATA_DIR
 from src.default_persona import (
@@ -369,13 +370,7 @@ class AccountOwnerLifecycle:
     def _process_running(pid: Any) -> bool:
         if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
             return False
-        try:
-            os.kill(pid, 0)
-        except ProcessLookupError:
-            return False
-        except (PermissionError, OSError):
-            return True
-        return True
+        return pid_alive(pid, assume_alive_on_error=True)
 
     def claim_delete_operation(
         self,
