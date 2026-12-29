@@ -147,15 +147,34 @@ fn native_driver_environment(
         Err(error) => return Err(error),
     }
     let home = profile.to_str().ok_or(std::io::ErrorKind::InvalidInput)?;
+    Ok(native_launch_environment(home))
+}
+
+const NATIVE_DRIVER_ENV_KEYS: &[&str] = &[
+    "OPENCLANK_NATIVE_DRIVER",
+    "OPENCLANK_HOME",
+    "OPEN_CLANK_AGENT_NATIVE_MANAGED",
+    "OPEN_CLANK_MANAGED",
+];
+
+fn native_launch_environment(home: &str) -> BTreeMap<String, String> {
+    let managed = std::env::var_os("OPEN_CLANK_AGENT_NATIVE_MANAGED");
+    driver_environment_for_mode(home, managed.as_deref())
+}
+
+fn driver_environment_for_mode(
+    home: &str,
+    managed: Option<&std::ffi::OsStr>,
+) -> BTreeMap<String, String> {
     let mut environment = BTreeMap::from([
         ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
         ("OPENCLANK_HOME".into(), home.into()),
     ]);
-    if std::env::var_os("OPEN_CLANK_AGENT_NATIVE_MANAGED").as_deref() == Some("1".as_ref()) {
+    if managed == Some(std::ffi::OsStr::new("1")) {
         environment.insert("OPEN_CLANK_AGENT_NATIVE_MANAGED".into(), "1".into());
         environment.insert("OPEN_CLANK_MANAGED".into(), "1".into());
     }
-    Ok(environment)
+    environment
 }
 
 impl HealthOnlyService {
@@ -188,17 +207,14 @@ impl HealthOnlyService {
         let home = profile.to_str().ok_or_else(|| {
             DriverControlError::Spawn("Windows native profile path is not Unicode".into())
         })?;
-        let environment = BTreeMap::from([
-            ("OPENCLANK_NATIVE_DRIVER".into(), "1".into()),
-            ("OPENCLANK_HOME".into(), home.into()),
-        ]);
+        let environment = native_launch_environment(home);
         std::thread::scope(|scope| scope.spawn(|| {
             DirectDriverProcess::spawn(
                 &SpawnSpec {
                     program: spec.program.clone(), args: spec.args.clone(),
                     cwd: spec.cwd.clone(), environment,
                 },
-                &["OPENCLANK_NATIVE_DRIVER", "OPENCLANK_HOME"],
+                NATIVE_DRIVER_ENV_KEYS,
                 DriverIdentity {
                     owner_subject_id: owner.subject_id.clone(),
                     session_id: "owner-runtime".into(),
@@ -3183,6 +3199,27 @@ mod tests {
         ProtocolVersion, RequestMeta, TurnRequest,
     };
     use tokio_stream::StreamExt;
+
+    #[test]
+    fn managed_driver_gets_both_flags_and_only_allowed_keys() {
+        let env = driver_environment_for_mode("profile", Some("1".as_ref()));
+        assert_eq!(env["OPENCLANK_HOME"], "profile");
+        assert_eq!(env["OPENCLANK_NATIVE_DRIVER"], "1");
+        assert_eq!(env["OPEN_CLANK_AGENT_NATIVE_MANAGED"], "1");
+        assert_eq!(env["OPEN_CLANK_MANAGED"], "1");
+        assert_eq!(env.len(), 4);
+        assert!(env.keys().all(|key| NATIVE_DRIVER_ENV_KEYS.contains(&key.as_str())));
+    }
+
+    #[test]
+    fn unmanaged_driver_requires_exact_opt_in_for_managed_flags() {
+        for mode in [None, Some("0".as_ref()), Some("true".as_ref())] {
+            let env = driver_environment_for_mode("profile", mode);
+            assert_eq!(env.len(), 2);
+            assert_eq!(env["OPENCLANK_HOME"], "profile");
+            assert_eq!(env["OPENCLANK_NATIVE_DRIVER"], "1");
+        }
+    }
 
     fn meta(subject_id: &str, request_id: &str) -> RequestMeta {
         RequestMeta {

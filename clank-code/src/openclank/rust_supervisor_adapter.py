@@ -1234,12 +1234,14 @@ class RustSupervisorAdapter:
                 callback_binding_sha256=bytes.fromhex(registration.callback_binding_sha256),
             )
             _response_error(activated)
-            if not activated["driver_ready"] or not any(
-                capability["name"] == ("native_managed_provider" if managed else "native_tools_disabled")
-                and capability["supported"]
-                for capability in activated["capabilities"]
-            ):
-                raise self._unavailable("Native driver did not admit tool-free text turns")
+            if not activated["driver_ready"]:
+                raise self._unavailable("Native chat driver failed to start. Restart Open Clank and try again.")
+            required = "native_managed_provider" if managed else "native_tools_disabled"
+            if not any(cap["name"] == required and cap["supported"] for cap in activated["capabilities"]):
+                raise self._unavailable(
+                    "The chat driver is missing a required capability. Reinstall Open Clank "
+                    "or rerun python setup.py from the source checkout."
+                )
         except BaseException:
             try:
                 if registration is not None:

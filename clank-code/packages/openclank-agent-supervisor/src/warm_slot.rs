@@ -324,12 +324,7 @@ pub(super) fn start_driver(
             cwd: launch.cwd.clone(),
             environment,
         },
-        &[
-            "OPENCLANK_NATIVE_DRIVER",
-            "OPENCLANK_HOME",
-            "OPEN_CLANK_AGENT_NATIVE_MANAGED",
-            "OPEN_CLANK_MANAGED",
-        ],
+        super::NATIVE_DRIVER_ENV_KEYS,
         DriverIdentity {
             owner_subject_id: owner.subject_id.clone(),
             session_id: "owner-runtime".into(),

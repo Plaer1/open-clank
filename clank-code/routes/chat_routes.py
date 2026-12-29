@@ -53,6 +53,7 @@ from src.tool_policy import (
     build_effective_tool_policy,
     normalize_turn_policy_snapshot,
     resolve_turn_policy,
+    tool_toggle_enabled,
     web_search_enabled_for_turn,
 )
 from src.openclank.chat_routing import (
@@ -1678,6 +1679,9 @@ def setup_chat_routes(
         approved_plan_identity = None
         user_requested_agent = True
         _search_enabled = web_search_enabled_for_turn(allow_web_search, use_web)
+        # FormData sends "false" as a nonempty string. Pre-search needs
+        # an explicit request even when agent web tools are permitted.
+        use_web = _search_enabled and tool_toggle_enabled(use_web)
         _tool_intent = None
         _explicit_web_intent = False
         _explicit_browser_intent = False

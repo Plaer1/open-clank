@@ -22799,5 +22799,7 @@
   "ui.could.not.open.the.phone.selection.check.the.connection.and": "تعذّر فتح ما حدّدته على الهاتف. تحقّق من الاتصال وأعد التحديد.",
   "ui.could.not.start.buddy.chat.check.the.selected.model.and": "تعذّر بدء محادثة مع Buddy. تحقّق من النموذج المحدّد وحاول مجددًا.",
   "ui.send.was.not.confirmed.check.the.chat.and.selected.model": "لم يتأكد الإرسال. تحقّق من المحادثة والنموذج المحدّد قبل إعادة المحاولة.",
-  "ui.sign.in.on.the.paired.site.then.select.the.text": "سجّل الدخول إلى الموقع المقترن، ثم حدّد النص أو المنطقة من جديد."
+  "ui.sign.in.on.the.paired.site.then.select.the.text": "سجّل الدخول إلى الموقع المقترن، ثم حدّد النص أو المنطقة من جديد.",
+  "chat.driver.start_failed": "Native chat driver failed to start. Restart Open Clank and try again.",
+  "chat.driver.capability_missing": "The chat driver is missing a required capability. Reinstall Open Clank or rerun python setup.py from the source checkout."
 }

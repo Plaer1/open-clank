@@ -22799,5 +22799,7 @@
   "ui.could.not.open.the.phone.selection.check.the.connection.and": "無法開啟手機上選取的內容。請檢查連線後重新選取。",
   "ui.could.not.start.buddy.chat.check.the.selected.model.and": "無法與 Buddy 開始對話。請檢查所選模型後再試。",
   "ui.send.was.not.confirmed.check.the.chat.and.selected.model": "尚未確認訊息是否已傳送。請先檢查對話和所選模型，再決定是否重試。",
-  "ui.sign.in.on.the.paired.site.then.select.the.text": "請登入配對的網站，然後重新選取文字或區域。"
+  "ui.sign.in.on.the.paired.site.then.select.the.text": "請登入配對的網站，然後重新選取文字或區域。",
+  "chat.driver.start_failed": "Native chat driver failed to start. Restart Open Clank and try again.",
+  "chat.driver.capability_missing": "The chat driver is missing a required capability. Reinstall Open Clank or rerun python setup.py from the source checkout."
 }

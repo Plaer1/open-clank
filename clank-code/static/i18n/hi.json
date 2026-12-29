@@ -22799,5 +22799,7 @@
   "ui.could.not.open.the.phone.selection.check.the.connection.and": "फ़ोन पर चुना गया हिस्सा नहीं खुला। कनेक्शन जाँचकर दोबारा चुनें।",
   "ui.could.not.start.buddy.chat.check.the.selected.model.and": "Buddy के साथ चैट शुरू नहीं हो सकी। चुना गया मॉडल जाँचकर फिर कोशिश करें।",
   "ui.send.was.not.confirmed.check.the.chat.and.selected.model": "मैसेज भेजे जाने की पुष्टि नहीं हुई। दोबारा कोशिश करने से पहले चैट और चुना गया मॉडल जाँच लें।",
-  "ui.sign.in.on.the.paired.site.then.select.the.text": "पेयर की गई साइट पर साइन इन करें, फिर टेक्स्ट या स्क्रीन का हिस्सा दोबारा चुनें।"
+  "ui.sign.in.on.the.paired.site.then.select.the.text": "पेयर की गई साइट पर साइन इन करें, फिर टेक्स्ट या स्क्रीन का हिस्सा दोबारा चुनें।",
+  "chat.driver.start_failed": "Native chat driver failed to start. Restart Open Clank and try again.",
+  "chat.driver.capability_missing": "The chat driver is missing a required capability. Reinstall Open Clank or rerun python setup.py from the source checkout."
 }

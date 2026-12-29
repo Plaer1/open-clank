@@ -51,7 +51,8 @@ def test_main_loads_admin_password_from_env_file(tmp_path, monkeypatch):
     monkeypatch.setattr(setup_module, "AUTH_FILE", str(auth_path))
     monkeypatch.setattr(setup_module, "check_arch", lambda: None)
     monkeypatch.setattr(setup_module, "ensure_managed_engine", lambda: None)
-    monkeypatch.setattr(setup_module, "ensure_provider_cutover", lambda: None)
+    monkeypatch.setattr(setup_module, "ensure_native_workers", lambda: None)
+    monkeypatch.setattr(setup_module, "validate_existing_provider_store", lambda: None)
     monkeypatch.setattr(setup_module, "create_dirs", lambda: None)
     monkeypatch.setattr(setup_module, "create_env", lambda: None)
     monkeypatch.setattr(setup_module, "check_deps", lambda: None)
@@ -75,19 +76,20 @@ def test_main_loads_admin_password_from_env_file(tmp_path, monkeypatch):
     ), "admin password from .env was ignored; a random one was generated"
 
 
-def test_main_completes_provider_cutover_before_database_import(monkeypatch):
+def test_main_validates_provider_store_before_database_import(monkeypatch):
     setup_module = _load_setup_module()
     calls = []
 
     monkeypatch.setattr(setup_module, "check_arch", lambda: None)
     monkeypatch.setattr(setup_module, "ensure_managed_engine", lambda: calls.append("engine"))
+    monkeypatch.setattr(setup_module, "ensure_native_workers", lambda: calls.append("workers"))
     monkeypatch.setattr(setup_module, "create_dirs", lambda: calls.append("dirs"))
     monkeypatch.setattr(setup_module, "create_env", lambda: None)
     monkeypatch.setattr(setup_module, "check_deps", lambda: None)
     monkeypatch.setattr(
         setup_module,
-        "ensure_provider_cutover",
-        lambda: calls.append("provider-cutover"),
+        "validate_existing_provider_store",
+        lambda: calls.append("provider-validation"),
     )
     monkeypatch.setattr(setup_module, "init_database", lambda: calls.append("database"))
     monkeypatch.setattr(setup_module, "create_default_admin", lambda: "exists")
@@ -99,33 +101,34 @@ def test_main_completes_provider_cutover_before_database_import(monkeypatch):
 
     setup_module.main()
 
-    assert calls == ["engine", "dirs", "provider-cutover", "database", "public-command"]
+    assert calls == ["engine", "workers", "dirs", "provider-validation", "database", "public-command"]
 
 
-def test_main_does_not_initialize_database_after_cutover_failure(monkeypatch):
+def test_main_does_not_initialize_database_after_validation_failure(monkeypatch):
     setup_module = _load_setup_module()
     database_called = False
 
     monkeypatch.setattr(setup_module, "check_arch", lambda: None)
     monkeypatch.setattr(setup_module, "ensure_managed_engine", lambda: None)
+    monkeypatch.setattr(setup_module, "ensure_native_workers", lambda: None)
     monkeypatch.setattr(setup_module, "create_dirs", lambda: None)
     monkeypatch.setattr(setup_module, "create_env", lambda: None)
     monkeypatch.setattr(setup_module, "check_deps", lambda: None)
 
-    def fail_cutover():
-        raise RuntimeError("cutover blocked")
+    def fail_validation():
+        raise RuntimeError("validation blocked")
 
     def database():
         nonlocal database_called
         database_called = True
 
-    monkeypatch.setattr(setup_module, "ensure_provider_cutover", fail_cutover)
+    monkeypatch.setattr(setup_module, "validate_existing_provider_store", fail_validation)
     monkeypatch.setattr(setup_module, "init_database", database)
     monkeypatch.setattr(setup_module, "install_public_command", lambda: None)
 
     import pytest
 
-    with pytest.raises(RuntimeError, match="cutover blocked"):
+    with pytest.raises(RuntimeError, match="validation blocked"):
         setup_module.main()
     assert database_called is False
 
@@ -141,3 +144,22 @@ def test_source_setup_installs_only_the_openclank_public_command(tmp_path):
     assert not (tmp_path / "odysseus").exists()
     if os.name != "nt":
         assert target.stat().st_mode & 0o111
+
+
+def test_source_setup_builds_chat_supervisor(tmp_path, monkeypatch):
+    setup_module = _load_setup_module()
+    monkeypatch.setattr(setup_module, "BASE_DIR", str(tmp_path))
+    monkeypatch.setattr(setup_module.shutil, "which", lambda name: "cargo" if name == "cargo" else None)
+
+    def build(command, *, cwd, check):
+        assert check and command[:4] == ["cargo", "build", "--locked", "--release"]
+        output = Path(command[command.index("--target-dir") + 1]) / "release"
+        output.mkdir(parents=True)
+        for flag, binary in zip(command, command[1:]):
+            if flag == "--bin":
+                (output / (binary + (".exe" if os.name == "nt" else ""))).touch(mode=0o755)
+
+    monkeypatch.setattr(setup_module.subprocess, "run", build)
+    setup_module.ensure_native_workers()
+    binary = "openclank-agent-supervisor" + (".exe" if os.name == "nt" else "")
+    assert (tmp_path / "packages/openclank-agent-supervisor/target/release" / binary).is_file()

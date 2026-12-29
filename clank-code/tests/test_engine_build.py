@@ -415,3 +415,18 @@ def test_build_lock_serializes_competing_builders(tmp_path):
     second_thread.join(timeout=2)
     assert not first_thread.is_alive()
     assert not second_thread.is_alive()
+
+
+@pytest.mark.parametrize("relative,target", engine_build._VENDOR_LINK_STUBS.items())
+def test_git_link_stubs_require_exact_path_and_bytes(tmp_path, relative, target):
+    path = tmp_path / relative
+    path.parent.mkdir(parents=True)
+    path.write_bytes(target)
+    expected = hashlib.sha256(relative.encode() + b"\0symlink\0" + target + b"\0").hexdigest()
+    assert engine_build.source_fingerprint(tmp_path) == expected
+    path.write_bytes(target + b"\n")
+    assert engine_build.source_fingerprint(tmp_path) != expected
+    path.unlink()
+    other = tmp_path / "other"
+    other.write_bytes(target)
+    assert engine_build.source_fingerprint(tmp_path) == hashlib.sha256(b"other\0file\0" + target + b"\0").hexdigest()
