@@ -6,7 +6,7 @@
 //   - Other allowed static assets (icons/fonts/libs/translations): network-first, offline fallback.
 //   - API / non-GET: never cached.
 // Bump CACHE_NAME whenever the precache list or SW logic changes.
-const CACHE_NAME = 'open-clank-v392-fr';
+const CACHE_NAME = 'open-clank-v393-released-handbooks';
 
 // Mirror of static/js/appletRoutes.js SHELL_PATHS + SHELL_PATH_PREFIXES.
 // The service worker cannot import the ES module, so keep this list in sync

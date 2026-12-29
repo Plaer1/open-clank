@@ -6,7 +6,7 @@ Open Clank is distributed under **AGPL-3.0-or-later**; see [LICENSE](../LICENSE)
 
 ## French edition
 
-French localization credit goes to **[@quackadoodlegpt](https://github.com/quackadoodlegpt)** across the interface, handbook, installers and expanded current-release catalog. His [original contribution](https://github.com/quackadoodlegpt/open-clank/commit/8c6c905d3d45718a7f3545373a72c09462c96fdf) established the terminology and language-switching checks used for the additional keys.
+French localization credit goes to **[@quackadoodlegpt](https://github.com/quackadoodlegpt)** across the interface, handbook, installers and expanded current-release catalog. This includes all 507 keys added during integration and the updated handbook chapters that followed his [original contribution](https://github.com/quackadoodlegpt/open-clank/commit/8c6c905d3d45718a7f3545373a72c09462c96fdf).
 
 ## Clankshop contribution
 

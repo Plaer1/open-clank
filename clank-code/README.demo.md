@@ -1,10 +1,16 @@
-# Open Clank · Beta 4.20
+# Open Clank · Beta 4.2.1
 
-![Open Clank Beta 4.20 banner with a golden robot overlooking snowy mountains beneath a celestial eye.](docs/assets/beta420-mountain-eye.png)
+![Open Clank Beta 4.2.1 banner with a golden robot overlooking snowy mountains beneath a celestial eye.](docs/assets/beta421-mountain-eye.png)
 
 Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a journal page beside the source it describes, ask an agent to edit a file, then review the changes in chat.
 
-[What's new in Beta 4.20](docs/beta4.md) · [Get started](#get-started) · [Explore the workspace](#journal-source-and-graph) · [See the backgrounds](#make-the-workspace-yours)
+[What’s new in Beta 4.2.1](#whats-new-in-beta-421) · [Get started](#get-started) · [Explore the workspace](#journal-source-and-graph) · [See the backgrounds](#make-the-workspace-yours)
+
+## What's new in Beta 4.2.1
+
+- **French joins the language picker.** Choose **Settings → Appearance → Interface language**. All 34 handbook chapters are available in the 11 supported languages.
+- **Learn from a conversation.** Open [Learn](docs/learning.md) in a saved chat to ask about a passage, practice a difficult topic or review cards.
+- **Meet the Clanker in Den.** Open [Clankshop](docs/clankshop.md) and choose **View → Den** to watch a single Clanker go about its day.
 
 ## Journal, source, and graph
 
@@ -56,6 +62,8 @@ Press **F2** or **Ctrl+K** for Magic Box. Launch tools, switch windows or type @
 
 ## Get started
 
+Beta 4.2.1 is a source preview. The downloads below are earlier releases. See the [Beta 4.20 release notes](docs/beta4.md) for installer details.
+
 **Windows 11 x64**. Stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers failed the first chat during testing.
 
 1. Download [Beta 4.20](https://github.com/Plaer1/open-clank/releases/tag/v1.4.20-beta.4.20) for Linux x86_64 or Apple Silicon Macs. Choose **with-emoji** for the offline Kitchen artwork or **no-emoji** for a smaller download. Follow the [setup guide](docs/setup.md).
@@ -71,5 +79,7 @@ Agents use the server account’s OS permissions. Read the [security guide](../.
 [Upgrade](docs/upgrading.md) · [Backup and restore](docs/backup-restore.md) · [Known limits](docs/known-limits.md) · [Contribute](../.github/CONTRIBUTING.md)
 
 ## Credits and license
+
+Thank you to [@quackadoodlegpt](https://github.com/quackadoodlegpt) for the full French edition, including the expanded handbook and interface, and for the Workshop, Idle, Drift and mobile overhaul in [Clankshop PR #19](https://github.com/Plaer1/open-clank/pull/19).
 
 Open Clank is licensed under [AGPL-3.0-or-later](../LICENSE). See the [acknowledgments](ACKNOWLEDGMENTS.md), [bundled component notices](licenses/BUNDLED-COMPONENTS.md) and [reference credits](licenses/REFERENCE-CREDITS.md).

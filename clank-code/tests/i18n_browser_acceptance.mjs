@@ -233,7 +233,19 @@ try {
       assert.equal(await evaluate("window.openClankI18n.t('Permission mode: Manual')"), 'Mode d’autorisation : Manuel');
       assert.equal(await evaluate("window.openClankI18n.t('New Chat')"), 'Nouvelle discussion');
     }
-    if (next !== 'en') assert.notEqual(settings.label, 'Interface language');
+    if (next !== 'en') {
+      assert.notEqual(settings.label, 'Interface language');
+      const missingChapters = await evaluate(`(async () => {
+        const ui = window.openClankI18n;
+        const english = await fetch('/static/i18n/en.json').then(response => response.json());
+        return Object.keys(english).filter(key => key.startsWith('docs.') && key.endsWith('.body'))
+          .filter(key => {
+            const article = ui.officialArticleTranslation(key.split('.')[1], 'body', english[key]);
+            return !article?.text || article.lang !== ui.locale || article.text === english[key];
+          });
+      })()`);
+      assert.deepEqual(missingChapters, [], `Handbook fallback in ${next}`);
+    }
   }
 
   const switched = await evaluate(`(async () => {
