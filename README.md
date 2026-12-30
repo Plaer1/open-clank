@@ -42,6 +42,8 @@ TreeHouse groups topics by category. Search by name and expand a topic to follow
 
 ## Make the workspace yours
 
+Choose **Settings → Appearance → Window manager** to set desktop and mobile layouts independently in this browser. Desktop defaults to **ClankerOS** and mobile to **ClankerMobile**. Choose **Fullscreen** on either to show one applet at a time. Developers can [register a window manager](clank-code/docs/window-managers.md).
+
 Tile chat beside your editor. Point **Buddy** at a control or select a word to ask what it means. Choose **Clanker Starfield** in Appearance for animated streaks with dots, emoji or ASCII characters. Open [**Clankshop**](clank-code/docs/clankshop.md) to follow a worker in Workshop, wave to the resident in Den, steer through pickups in Drift or unlock machine parts in Idle. **Review** opens pending decisions from any view.
 
 Use [daily summary playback](clank-code/docs/clankshop.md#review-daily-summaries) to compare a worker’s completed and failed calls over time. Completed tool calls unlock parts automatically. [Human activity tracking](clank-code/docs/clankshop.md#see-what-counts) is optional and starts off for each account. You can pause tracking or clear its counts while keeping earned upgrades.

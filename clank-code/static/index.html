@@ -2147,6 +2147,14 @@ var theme = (function(){ try { var o=localStorage.getItem('openclank-auth-owner'
             <p class="admin-toggle-sub">Applies to new output; existing browser and system accessibility settings remain in effect.</p>
             <p id="deliverable-reduced-motion-status" role="status" aria-live="polite"></p>
           </section>
+          <section class="admin-card" aria-labelledby="window-manager-heading">
+            <h2 id="window-manager-heading">Window manager</h2>
+            <label class="settings-label" for="wm-desktop">Desktop</label>
+            <select class="settings-select" id="wm-desktop"><option value="clanker-os">ClankerOS</option></select>
+            <label class="settings-label" for="wm-mobile">Mobile</label>
+            <select class="settings-select" id="wm-mobile"><option value="clanker-mobile">ClankerMobile</option></select>
+            <p class="admin-toggle-sub">Fullscreen shows one applet at a time. Each layout is saved in this browser.</p>
+          </section>
           <div class="admin-card settings-theme-card" id="settings-theme-surface">
             <h2><svg width="14" height="14" viewBox="0 0 24 24" style="vertical-align:-2px;margin-right:5px;opacity:0.6" aria-hidden="true" focusable="false" data-ui-icon="hue"></svg>Theme</h2>
             <p class="settings-hint">Choose a preset or customize the colors, typography, and background for this account.</p>

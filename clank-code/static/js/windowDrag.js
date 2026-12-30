@@ -302,6 +302,7 @@ export function makeWindowDraggable(modal, options = {}) {
   };
 
   header.addEventListener('mousedown', (e) => {
+    if (content.hasAttribute('data-wm-managed')) return;
     if (mobileSkip > 0 && window.innerWidth <= mobileSkip) return;
     if (skipSelector && e.target.closest(skipSelector)) return;
     e.preventDefault();
@@ -331,6 +332,7 @@ export function makeWindowDraggable(modal, options = {}) {
 
   if (enableTouch) {
     header.addEventListener('touchstart', (e) => {
+      if (content.hasAttribute('data-wm-managed')) return;
       if (mobileSkip > 0 && window.innerWidth <= mobileSkip) return;
       if (skipSelector && e.target.closest(skipSelector)) return;
       const t = e.touches[0];

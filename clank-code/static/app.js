@@ -62,6 +62,7 @@ import { appletPath, resolveAppletLocation } from './js/appletRoutes.js';
 import modalManagerDock from './js/modalManager.js';
 // Desktop window tiling — drag a modal near an edge/corner to snap.
 import './js/tileManager.js';
+import './js/windowManager.js';
 import themeModule from './js/theme.js';
 import cookbookModule, {restoreCookbookJobs} from './js/cookbookEntry.js';
 import groupModule from './js/group.js';

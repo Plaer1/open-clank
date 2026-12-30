@@ -98,7 +98,10 @@ export function markAppletFrame(modal, content) {
   if (!modal || !content || (!modal.matches('.modal, .research-overlay, .notes-pane') && !content.matches('.notes-pane')) || modal.id === 'chat-workspace'
       || content.closest('.settings-theme-surface-content')
       || isBlockingAppletFrame(content)) return false;
-  content.classList.add('oc-applet-frame');
+  if (!content.classList.contains('oc-applet-frame')) {
+    content.classList.add('oc-applet-frame');
+    if (content.isConnected) content.dispatchEvent(new Event('openclank:applet-frame', { bubbles: true }));
+  }
   return true;
 }
 
@@ -218,7 +221,7 @@ export function makeWindowResizable(content, options = {}) {
   const onResizeEnd = options.onResizeEnd || null;
   const storageKey = options.storageKey || null;
 
-  const _skip = () => (mobileSkip > 0 && window.innerWidth <= mobileSkip) || isLocked();
+  const _skip = () => content.hasAttribute('data-wm-managed') || (mobileSkip > 0 && window.innerWidth <= mobileSkip) || isLocked();
 
   // A larger square at each corner is easier to grab without making the
   // entire title bar or a scrollbar act as a resize handle.

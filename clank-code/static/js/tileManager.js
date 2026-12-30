@@ -318,7 +318,7 @@ if (typeof document !== 'undefined') document.addEventListener('pointerdown', (e
     return;
   }
   const content = _findDragTarget(e);
-  if (!content) return;
+  if (!content || content.hasAttribute('data-wm-managed')) return;
   _activeZone = null;
 
   // If we're already snapped, dragging away should unsnap immediately so the

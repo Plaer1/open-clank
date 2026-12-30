@@ -50,3 +50,8 @@ body:is(.theme-clanker-dark, .theme-clanker-light) .oc-applet-frame {
   }
 }
 }
+
+/* Single-applet layouts retain the live windows behind the foreground applet. */
+[data-wm-parked] { opacity: 0 !important; pointer-events: none !important; }
+[data-wm-managed] .modal-maximize-btn { display: none !important; }
+[data-wm-managed] :is(.modal-header, .notes-pane-header) { cursor: default !important; }
