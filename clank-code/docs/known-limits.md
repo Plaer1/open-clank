@@ -1,9 +1,9 @@
-# Beta 4.20 known limits
+# Beta 4.2.1 known limits
 
-[Beta 4.20](beta4.md) targets Linux x86_64 and Apple Silicon on macOS 15 or later. Check the [release page](https://github.com/Plaer1/open-clank/releases) for the available builds.
+[Beta 4.2.1](beta4.md) targets Windows 11 x64, Linux x86_64 and Apple Silicon on macOS 15 or later. Check the [release page](https://github.com/Plaer1/open-clank/releases) for the available builds.
 
 - **Linux** requires glibc and AVX2. On a busy system the first launch can exceed the setup timeout. Try the installed desktop entry after startup completes.
-- **Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
+- **Windows 11 x64** installers are unsigned. SmartScreen may warn when you run Setup.
 - **macOS** uses an ad hoc signature. Gatekeeper may block the unnotarized Setup app.
 - **Local models** depend on the runtime, drivers and model format. You can also connect to a compatible model server.
 
@@ -132,4 +132,4 @@ specific workflows; they do not establish complete product or delivery
 acceptance. Record the installed revision, selected backend and reproduction
 steps when reporting a similar result.
 
-See [Beta 4.20 notes](beta4.md) for the current release label and package names.
+See [Beta 4.2.1 notes](beta4.md) for the current release label and package names.

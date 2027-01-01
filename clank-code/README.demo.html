@@ -1,9 +1,16 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Clank · Beta 4.20</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Open Clank · Beta 4.2.1</title>
 <style>@font-face{font-family:Clank;src:url(static/fonts/ComicClank-Regular.woff2)}@font-face{font-family:Clank;font-weight:700;src:url(static/fonts/ComicClank-Bold.woff2)}*{box-sizing:border-box}html{color-scheme:dark}body{margin:0;background:#191a1e;color:#fff3d9;font:18px/1.6 Clank,system-ui,sans-serif}main{max-width:880px;margin:auto;padding:32px clamp(16px,4vw,48px) 72px}h1,h2{line-height:1.2}h2{margin-top:2em}img,video{display:block;max-width:100%;height:auto;border-radius:8px}video{width:100%}.scenes{display:flex;flex-wrap:wrap;gap:.35rem}.scenes button{font-size:.85em}a{color:#76d6ec}button{font:inherit;color:inherit;background:#282b30;border:1px solid #696d77;padding:.25em .75em;border-radius:5px;cursor:pointer}button:hover,button:focus-visible{border-color:#f6be48}</style>
-<main><h1 id="open-clank-beta-4">Open Clank · Beta 4.20</h1>
-<p><img alt="Open Clank Beta 4.20 banner with a golden robot overlooking snowy mountains beneath a celestial eye." src="docs/assets/beta420-mountain-eye.png" /></p>
+<main><h1 id="open-clank-beta-421">Open Clank · Beta 4.2.1</h1>
+<p><img alt="Open Clank Beta 4.2.1 banner with a golden robot overlooking snowy mountains beneath a celestial eye." src="docs/assets/beta421-mountain-eye.png" /></p>
 <p>Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a journal page beside the source it describes, ask an agent to edit a file, then review the changes in chat.</p>
-<p><a href="docs/beta4.md">What's new in Beta 4.20</a> · <a href="#get-started">Get started</a> · <a href="#journal-source-and-graph">Explore the workspace</a> · <a href="#make-the-workspace-yours">See the backgrounds</a></p>
+<p><a href="#whats-new-in-beta-421">What’s new in Beta 4.2.1</a> · <a href="#get-started">Get started</a> · <a href="#journal-source-and-graph">Explore the workspace</a> · <a href="#make-the-workspace-yours">See the backgrounds</a></p>
+<h2 id="whats-new-in-beta-421">What's new in Beta 4.2.1</h2>
+<ul>
+<li><strong>Windows installers are back.</strong> Beta 4.2.1 gives the native agent more time to open or restore a chat on Windows.</li>
+<li><strong>French joins the language picker.</strong> Choose <strong>Settings → Appearance → Interface language</strong>. All 34 handbook chapters are available in the 11 supported languages.</li>
+<li><strong>Learn from a conversation.</strong> Open <a href="docs/learning.md">Learn</a> in a saved chat to ask about a passage, practice a difficult topic or review cards.</li>
+<li><strong>Meet the Clanker in Den.</strong> Open <a href="docs/clankshop.md">Clankshop</a> and choose <strong>View → Den</strong> to watch a single Clanker go about its day.</li>
+</ul>
 <h2 id="journal-source-and-graph">Journal, source, and graph</h2>
 <p>Open <strong>Copal → Editor</strong> to use <strong>the orb</strong>. Split the view to keep two files open side by side. In Journal, connect pages with <code>[[page names]]</code> and follow backlinks. The editor can render Markdown and pictures inside supported code comments.</p>
 <p><img alt="Open Clank Editor displaying agent_loop.py, with a portrait of Rick Astley in the Python docstring." src="docs/assets/agent-loop-editor.webp" /></p>
@@ -32,9 +39,9 @@
 <h2 id="find-things-fast">Find things fast</h2>
 <p>Press <strong>F2</strong> or <strong>Ctrl+K</strong> for Magic Box. Launch tools, switch windows or type @ to search chats. In Files, select audio and press Space to preview it. Graph opens the guide on first use. Usage separates estimates from reported costs.</p>
 <h2 id="get-started">Get started</h2>
-<p><strong>Windows 11 x64</strong>. Stay on <a href="https://github.com/Plaer1/open-clank/releases/tag/v0.1.4">Beta 4</a>. Both 4.20 installers failed the first chat during testing.</p>
+<p><a href="https://github.com/Plaer1/open-clank/releases/tag/v1.4.21-beta.4.2.1">Download Beta 4.2.1</a> · <a href="docs/beta4.md">Release notes</a> · <a href="docs/android-companion.md">Pair Android Companion 0.21</a></p>
 <ol>
-<li>Download <a href="https://github.com/Plaer1/open-clank/releases/tag/v1.4.20-beta.4.20">Beta 4.20</a> for Linux x86_64 or Apple Silicon Macs. Choose <strong>with-emoji</strong> for the offline Kitchen artwork or <strong>no-emoji</strong> for a smaller download. Follow the <a href="docs/setup.md">setup guide</a>.</li>
+<li>Choose Windows 11 x64, Linux x86_64 or Apple Silicon macOS. Pick <strong>with-emoji</strong> for offline Kitchen artwork or <strong>no-emoji</strong> for a smaller download. Follow the <a href="docs/setup.md">setup guide</a>.</li>
 <li>Open the local address printed by the launcher and create the first administrator account. In <strong>Settings → Provider/Model Management</strong>, add a local model server, API provider, or supported subscription. Usage and billing depend on the provider.</li>
 <li>Start a chat and choose a working folder, or open <strong>Copal → Journal</strong> to write your first page. <strong>Tools → Instruction Manual</strong> opens the illustrated guides in Editor.</li>
 </ol>
@@ -43,4 +50,5 @@
 <p>Agents use the server account’s OS permissions. Read the <a href="../.github/SECURITY.md">security guide</a> before granting access to personal files.</p>
 <p><a href="docs/upgrading.md">Upgrade</a> · <a href="docs/backup-restore.md">Backup and restore</a> · <a href="docs/known-limits.md">Known limits</a> · <a href="../.github/CONTRIBUTING.md">Contribute</a></p>
 <h2 id="credits-and-license">Credits and license</h2>
+<p>Thank you to <a href="https://github.com/quackadoodlegpt">@quackadoodlegpt</a> for the full French edition, including the expanded handbook and interface, and for the Workshop, Idle, Drift and mobile overhaul in <a href="https://github.com/Plaer1/open-clank/pull/19">Clankshop PR #19</a>.</p>
 <p>Open Clank is licensed under <a href="../LICENSE">AGPL-3.0-or-later</a>. See the <a href="ACKNOWLEDGMENTS.md">acknowledgments</a>, <a href="licenses/BUNDLED-COMPONENTS.md">bundled component notices</a> and <a href="licenses/REFERENCE-CREDITS.md">reference credits</a>.</p></main>

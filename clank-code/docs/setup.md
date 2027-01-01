@@ -1,8 +1,6 @@
 # Open Clank Setup Guide
 
-For a fresh installation, find **Beta 4.20** on the [releases page](https://github.com/Plaer1/open-clank/releases). Choose [macOS](#macos) or [Linux](#linux). If you already use Open Clank, follow [Upgrading](upgrading.md) first.
-
-**Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
+For a fresh installation, find **Beta 4.2.1** on the [releases page](https://github.com/Plaer1/open-clank/releases). Choose [Windows](#windows-release-package), [macOS](#macos) or [Linux](#linux). If you already use Open Clank, follow [Upgrading](upgrading.md) first.
 
 Each desktop download comes in two editions. `with-emoji` includes the offline Kitchen pack. `no-emoji` uses regular emoji by default. Download just one installer and its matching `.sha256` file. Check the file before opening it. On Linux run `sha256sum -c <filename>.sha256`. On macOS use `shasum -a 256 -c <filename>.sha256`. On Windows compare `Get-FileHash .\<filename> -Algorithm SHA256` with the digest in the checksum file. Replace `<filename>` with the downloaded name, including its extension.
 
@@ -34,7 +32,7 @@ Install Homebrew, ARM-native Python 3.11 or later, [Rust/Cargo](https://rustup.r
 and Xcode Command Line Tools (`xcode-select --install`). This alternative builds
 locally; Intel Macs remain unqualified.
 
-From the root of the matching Beta 4.20 source checkout, run the following commands. For optional artwork, see [Offline emoji artwork](#offline-emoji-artwork).
+From the root of the matching Beta 4.2.1 source checkout, run the following commands. For optional artwork, see [Offline emoji artwork](#offline-emoji-artwork).
 
 ```sh
 cd clank-code
@@ -60,8 +58,8 @@ network path and HTTPS are configured.
 Use an x86_64 GNU/Linux system with glibc and AVX2. From the download directory, run the following commands for the smaller edition. For the full edition substitute `with-emoji` in both commands.
 
 ```sh
-chmod u+x Open-Clank-Beta-4.20-linux-x86_64-no-emoji.AppImage
-./Open-Clank-Beta-4.20-linux-x86_64-no-emoji.AppImage
+chmod u+x Open-Clank-Beta-4.2.1-linux-x86_64-no-emoji.AppImage
+./Open-Clank-Beta-4.2.1-linux-x86_64-no-emoji.AppImage
 ```
 
 Choose the integrated installation for a desktop entry or use portable mode to run the AppImage directly. Setup can open in your browser when the GTK interface is unavailable. First launch can take several minutes.
@@ -72,7 +70,7 @@ For an isolated server on Linux x86_64 with AVX2, follow [Open Clank with Minima
 
 #### Linux from source
 
-From the root of a fresh Beta 4.20 source checkout, create a virtual environment, install the
+From the root of a fresh Beta 4.2.1 source checkout, create a virtual environment, install the
 dependencies and run setup.
 
 ```bash
@@ -92,8 +90,6 @@ serving is optional; GPU, runtime, model and memory requirements depend on the
 selected model. Cookbook background downloads and serves use `tmux`.
 
 ### Windows release package
-
-These instructions apply to Beta 4.
 
 Run the downloaded `-Setup.exe` on Windows 11 x64. The beta installer is unsigned. Review the terms and choose an installation directory. Setup defaults to `%LOCALAPPDATA%\Programs\Open Clank Beta\windows-x64`. If a previous beta occupies that folder, follow [Upgrading](upgrading.md) before replacing it.
 
@@ -197,7 +193,7 @@ CUDA/ROCm environment. Connect compatible endpoints through **Provider/Model Man
 For the packaged edition, see [Windows release package](#windows-release-package).
 
 **Launcher for a fresh installation** (creates the venv, installs
-dependencies, runs setup and starts the validated bootstrap). Start at the root of the Beta 4.20 source checkout. See [offline emoji artwork](#offline-emoji-artwork) for the optional pack.
+dependencies, runs setup and starts the validated bootstrap). Start at the root of the Beta 4.2.1 source checkout. See [offline emoji artwork](#offline-emoji-artwork) for the optional pack.
 
 ```powershell
 cd clank-code

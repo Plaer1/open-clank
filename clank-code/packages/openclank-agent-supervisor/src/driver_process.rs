@@ -75,13 +75,19 @@ impl DriverTransport {
             #[cfg(windows)]
             Self::Windows(process) => {
                 let pipe = &mut process.control;
-                if envelope.command != DriverCommand::ReadToolRoster {
-                    return crate::driver_control::exchange_unary(pipe, envelope);
-                }
-                // Keep draining the first reply through the actor's single retry
-                // window. A late frame must never be read as the next reply.
+                let timeout = match envelope.command {
+                    // Cold session setup can outlast the Windows hello deadline.
+                    DriverCommand::OpenSession | DriverCommand::RestoreSession => {
+                        std::time::Duration::from_secs(60)
+                    }
+                    // Drain the first reply through the actor's single retry window.
+                    DriverCommand::ReadToolRoster => {
+                        crate::runtime_actor::TOOL_ROSTER_READ_TIMEOUT * 2
+                    }
+                    _ => return crate::driver_control::exchange_unary(pipe, envelope),
+                };
                 let previous = pipe.read_timeout()?;
-                pipe.set_read_timeout(Some(crate::runtime_actor::TOOL_ROSTER_READ_TIMEOUT * 2))?;
+                pipe.set_read_timeout(Some(timeout))?;
                 let result = crate::driver_control::exchange_unary(pipe, envelope);
                 pipe.set_read_timeout(previous)?;
                 result

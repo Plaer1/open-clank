@@ -1,6 +1,6 @@
 # Existing installations: upgrade preflight
 
-**Windows 11 x64** users should stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers opened, but the native agent failed on the first chat. This release omits the Windows installers.
+For Windows 11 x64, follow the [Windows installer instructions](setup.md#windows-release-package) after backing up your data.
 
 Fresh installation commands in [setup](setup.md) do not define an upgrade or
 migration for old data. Setup and the validated bootstrap create current empty

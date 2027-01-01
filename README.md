@@ -8,6 +8,7 @@ Open Clank is a self-hosted workspace for chat, notes, files and code. Keep a jo
 
 ## What's new in Beta 4.2.1
 
+- **Windows installers are back.** Beta 4.2.1 gives the native agent more time to open or restore a chat on Windows.
 - **French joins the language picker.** Choose **Settings → Appearance → Interface language**. All 34 handbook chapters are available in the 11 supported languages.
 - **Learn from a conversation.** Open [Learn](clank-code/docs/learning.md) in a saved chat to ask about a passage, practice a difficult topic or review cards.
 - **Meet the Clanker in Den.** Open [Clankshop](clank-code/docs/clankshop.md) and choose **View → Den** to watch a single Clanker go about its day.
@@ -68,11 +69,9 @@ Press **F2** or **Ctrl+K** for Magic Box. Launch tools, switch windows or type @
 
 ## Get started
 
-Beta 4.2.1 is a source preview. The downloads below are earlier releases. See the [Beta 4.20 release notes](clank-code/docs/beta4.md) for installer details.
+[Download Beta 4.2.1](https://github.com/Plaer1/open-clank/releases/tag/v1.4.21-beta.4.2.1) · [Release notes](clank-code/docs/beta4.md) · [Pair Android Companion 0.21](clank-code/docs/android-companion.md)
 
-**Windows 11 x64**. Stay on [Beta 4](https://github.com/Plaer1/open-clank/releases/tag/v0.1.4). Both 4.20 installers failed the first chat during testing.
-
-1. Download [Beta 4.20](https://github.com/Plaer1/open-clank/releases/tag/v1.4.20-beta.4.20) for Linux x86_64 or Apple Silicon Macs. Choose **with-emoji** for the offline Kitchen artwork or **no-emoji** for a smaller download. Follow the [setup guide](clank-code/docs/setup.md).
+1. Choose Windows 11 x64, Linux x86_64 or Apple Silicon macOS. Pick **with-emoji** for offline Kitchen artwork or **no-emoji** for a smaller download. Follow the [setup guide](clank-code/docs/setup.md).
 2. Open the local address printed by the launcher and create the first administrator account. In **Settings → Provider/Model Management**, add a local model server, API provider, or supported subscription. Usage and billing depend on the provider.
 3. Start a chat and choose a working folder, or open **Copal → Journal** to write your first page. **Tools → Instruction Manual** opens the illustrated guides in Editor.
 
